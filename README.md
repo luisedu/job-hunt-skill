@@ -95,6 +95,7 @@ After that:
 | "Skip X, the pay is too low" | Logged with your reason. Claude asks before turning it into a rule |
 | "Prep me for the X interview" | Company research, role → evidence map, honest answers for gaps, questions to ask |
 | "Mock my AI interview for X" | Likely questions one at a time, each answer scored against the AI-interview rules |
+| "Find companies hiring my role" | `discover.py`: Google-ready searches on Greenhouse, Ashby, Lever, Workable (past 24 h / week), then checks the boards you find and adds them to the daily scan |
 | "Also watch Acme and Globex" | Finds their job boards (`--probe-ats`) and adds them to the scan |
 | "How is my search going?" | Funnel (`stats`) and whether the fit score predicts interviews (`calibrate`) |
 | "Is Acme legit? The recruiter wrote from gmail" | `verify_company.py`: trust score, reasons and next steps |
@@ -112,6 +113,7 @@ Scripts also run on their own:
 python3 skill/job-hunt/scripts/scan.py   --workspace ~/JobHunt
 python3 skill/job-hunt/scripts/filter.py --workspace ~/JobHunt     # also logs filter decisions
 python3 skill/job-hunt/scripts/scan.py   --workspace ~/JobHunt --probe-ats acme,globex
+python3 skill/job-hunt/scripts/discover.py --workspace ~/JobHunt queries --days 1   # then: boards <job links> [--add]
 python3 skill/job-hunt/scripts/outcomes.py --workspace ~/JobHunt stats       # or: calibrate
 python3 skill/job-hunt/scripts/netpay.py   --workspace ~/JobHunt --gross 25000 --contract employee_local
 python3 skill/job-hunt/scripts/verify_company.py --workspace ~/JobHunt --company Acme --domain acme.com

@@ -36,6 +36,7 @@ description: Job search from a local workspace: scan and filter job boards, tail
 3. Report counts (raw → relevant → kept → vetted), exclusions by reason, then jobs best fit first: title, company, source + link, location rule and eligibility, pay (gross → net estimate) or "not listed", age, why it fits, flags. Mention notable jobs dropped only for age/repost.
 4. Append to `search/scan-log.md`; add good unapplied jobs to "Candidates found" in `applications.md`.
 - Companies' own job boards: suggest 10–30 relevant companies, find their slugs with `scan.py --probe-ats a,b,c`, and add them to `filters.md` → `atsBoards`.
+- Discover new companies (weekly, or daily when active): `discover.py --workspace <ws> queries --days 1` prints site-restricted searches for Greenhouse, Ashby, Lever and Workable. Run them with your web-search tool and a date filter, or give the user the Google links. Never scrape a search engine. Pass the job links found to `discover.py --workspace <ws> boards <links>`; show the new boards and their matching roles, and run it again with `--add` only after the user agrees. The daily scan then catches their new jobs within a day.
 - Eligibility verdicts, net pay, the company check and offer comparison: read [reference/decisions.md](reference/decisions.md).
 
 ## 4. Tailoring documents

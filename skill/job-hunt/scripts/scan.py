@@ -392,6 +392,7 @@ ATS_APIS = {
     "greenhouse": "https://boards-api.greenhouse.io/v1/boards/{}/jobs?content=true",
     "ashby": "https://api.ashbyhq.com/posting-api/job-board/{}?includeCompensation=true",
     "lever": "https://api.lever.co/v0/postings/{}?mode=json",
+    "lever_eu": "https://api.eu.lever.co/v0/postings/{}?mode=json",  # boards on jobs.eu.lever.co (Greenhouse EU boards answer on the main API)
     "workable": "https://apply.workable.com/api/v1/widget/accounts/{}?details=true",
 }
 
@@ -421,7 +422,7 @@ def ats_board(kind, slug, title_re):
             out.append(job("ATS:ashby", f"{slug}-{j.get('id')}", j.get("title"), slug, f"{wt} " + "; ".join(x for x in locs if x),
                            j.get("jobUrl"), (j.get("descriptionPlain") or "") + (f" Compensation: {comp}" if comp else ""),
                            pdate(j.get("publishedAt"))))
-    elif kind == "lever":
+    elif kind in ("lever", "lever_eu"):
         for j in d if isinstance(d, list) else []:
             if not title_re.search(j.get("text") or ""):
                 continue
