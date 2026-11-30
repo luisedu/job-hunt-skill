@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+- **Discover companies** (`discover.py`): site-restricted searches for Greenhouse, Ashby, Lever and Workable with a time filter, run by the user or the assistant's web-search tool (never scraped). Job links found are turned into company boards, checked through the public APIs (live? how many jobs in the target role?) and added to `atsBoards` with `--add` after the user agrees.
+- **Filter:** the role check is now a shared helper (`role_patterns`, `irrelevant_reason`) used by the filter and by `discover.py`.
+
 ## 0.2.4 (2026-11-26)
 - **Filter, pay in the text:** when a job has no salary field, pay stated after a pay word in the posting (e.g. "Compensation $15-$25", "Salary: USD 120,000 – 150,000 per year") now counts for the pay floor and net estimate. Budgets and stipends next to "salary" are ignored.
 - **Filter, location:** "hiring for someone in <country>" in the posting text is a restriction, like "must be located in".

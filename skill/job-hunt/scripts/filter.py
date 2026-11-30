@@ -195,22 +195,36 @@ def attach_net(j, cfg):
     return j["pay_net"]
 
 
-def classify(j, cfg, R, fx, today):
-    title, text, loc = j["title"], j["text"], j["loc"]
-    head = text[:3000]
-    reasons, flags = [], []
-    roles = cfg["roles"]
+def role_patterns(cfg):
+    """Compiled role keywords, shared by the filter and discover.py."""
+    r = cfg["roles"]
+    return {"title_kw": words_re(r["titleKeywords"]), "role": words_re(r["titleRoleWords"]), "text_kw": words_re(r["textKeywords"]),
+            "excl_title": words_re(r["excludeTitle"]), "excl_unless": words_re(r["excludeTitleUnlessKeyword"])}
 
-    # ---- relevance
+
+def irrelevant_reason(title, text, roles, R):
+    """Why a job is not the target role, or None when it is."""
     if R["excl_title"].search(title):
-        return "irrelevant", ["excluded title word"], flags
+        return "excluded title word"
     kw_title = bool(R["title_kw"].search(title))
     role_title = bool(R["role"].search(title))
     hits = len({m.group(0).lower() for m in R["text_kw"].finditer(text)})
     if not ((kw_title and (role_title or hits >= 1)) or (role_title and hits >= roles["minTextHits"])):
-        return "irrelevant", ["not target role"], flags
+        return "not target role"
     if R["excl_unless"].search(title) and not kw_title:
-        return "irrelevant", ["excluded specialisation"], flags
+        return "excluded specialisation"
+    return None
+
+
+def classify(j, cfg, R, fx, today):
+    title, text, loc = j["title"], j["text"], j["loc"]
+    head = text[:3000]
+    reasons, flags = [], []
+
+    # ---- relevance
+    why = irrelevant_reason(title, text, cfg["roles"], R)
+    if why:
+        return "irrelevant", [why], flags
 
     # ---- location
     L = cfg["location"]
@@ -356,11 +370,7 @@ def run(ws, raw_path=None, today=None):
         with open(apps_md, encoding="utf-8") as fh:
             applied = {m.strip().lower() for m in re.findall(r"^\|\s*\d{4}-\d{2}(?:-\d{2})?\s*\|\s*([^|]+)\|", fh.read(), re.M)}
     R = {
-        "title_kw": words_re(cfg["roles"]["titleKeywords"]),
-        "role": words_re(cfg["roles"]["titleRoleWords"]),
-        "text_kw": words_re(cfg["roles"]["textKeywords"]),
-        "excl_title": words_re(cfg["roles"]["excludeTitle"]),
-        "excl_unless": words_re(cfg["roles"]["excludeTitleUnlessKeyword"]),
+        **role_patterns(cfg),
         "allowed": words_re(cfg["location"]["allowed"]),
         "hybrid_city": words_re(cfg["location"]["hybridOkCities"]),
         "applied": applied,

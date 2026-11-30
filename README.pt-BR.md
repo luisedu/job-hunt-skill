@@ -95,6 +95,7 @@ Depois disso:
 | "Descarta a X, o salário é baixo" | Registrado com o seu motivo. O Claude pergunta antes de transformar em regra |
 | "Me prepare para a entrevista na X" | Pesquisa da empresa, mapa requisito → evidência, respostas honestas para lacunas, perguntas para fazer |
 | "Simule minha entrevista com IA da X" | Perguntas prováveis, uma de cada vez, cada resposta avaliada pelas regras de entrevista com IA |
+| "Encontre empresas contratando para o meu cargo" | `discover.py`: buscas prontas para Google no Greenhouse, Ashby, Lever e Workable (últimas 24 h / semana); depois confere as páginas encontradas e as inclui na varredura diária |
 | "Acompanhe também a Acme e a Globex" | Encontra as páginas de vagas delas (`--probe-ats`) e inclui na varredura |
 | "Como está minha busca?" | Funil (`stats`) e se a nota de aderência prevê entrevistas (`calibrate`) |
 | "A Acme é confiável? O recrutador escreveu de um gmail" | `verify_company.py`: nota de confiança, motivos e próximos passos |
@@ -112,6 +113,7 @@ Os scripts também rodam sozinhos:
 python3 skill/job-hunt/scripts/scan.py   --workspace ~/JobHunt
 python3 skill/job-hunt/scripts/filter.py --workspace ~/JobHunt     # also logs filter decisions
 python3 skill/job-hunt/scripts/scan.py   --workspace ~/JobHunt --probe-ats acme,globex
+python3 skill/job-hunt/scripts/discover.py --workspace ~/JobHunt queries --days 1   # then: boards <job links> [--add]
 python3 skill/job-hunt/scripts/outcomes.py --workspace ~/JobHunt stats       # or: calibrate
 python3 skill/job-hunt/scripts/netpay.py   --workspace ~/JobHunt --gross 25000 --contract employee_local
 python3 skill/job-hunt/scripts/verify_company.py --workspace ~/JobHunt --company Acme --domain acme.com
