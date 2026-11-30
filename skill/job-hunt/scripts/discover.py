@@ -18,15 +18,16 @@ import scan  # noqa: E402
 from filter import irrelevant_reason, role_patterns  # noqa: E402
 from insights import add_ats, tracked_slugs  # noqa: E402
 
-# Public job-page hosts of each system. EU-hosted boards (job-boards.eu.greenhouse.io, jobs.eu.lever.co) use other APIs: not watched yet.
-SITES = {"greenhouse": "job-boards.greenhouse.io", "ashby": "jobs.ashbyhq.com", "lever": "jobs.lever.co", "workable": "apply.workable.com"}
+# Public job-page hosts of each system. Greenhouse EU boards answer on the main Greenhouse API; Lever EU boards have their own.
+SITES = {"greenhouse": "job-boards.greenhouse.io", "greenhouse_eu": "job-boards.eu.greenhouse.io", "ashby": "jobs.ashbyhq.com",
+         "lever": "jobs.lever.co", "lever_eu": "jobs.eu.lever.co", "workable": "apply.workable.com"}
 URL_RE = [
-    ("greenhouse", re.compile(r"^(?:job-boards|boards)\.greenhouse\.io$"), re.compile(r"^/(?:embed/job_app)?([A-Za-z0-9_-]+)")),
+    ("greenhouse", re.compile(r"^(?:job-boards|boards)(?:\.eu)?\.greenhouse\.io$"), re.compile(r"^/(?:embed/job_app)?([A-Za-z0-9_-]+)")),
     ("ashby", re.compile(r"^jobs\.ashbyhq\.com$"), re.compile(r"^/([A-Za-z0-9._-]+)")),
     ("lever", re.compile(r"^jobs\.lever\.co$"), re.compile(r"^/([A-Za-z0-9._-]+)")),
+    ("lever_eu", re.compile(r"^jobs\.eu\.lever\.co$"), re.compile(r"^/([A-Za-z0-9._-]+)")),
     ("workable", re.compile(r"^apply\.workable\.com$"), re.compile(r"^/([A-Za-z0-9_-]+)")),
 ]
-EU_HOSTS = re.compile(r"^(?:job-boards|boards)\.eu\.greenhouse\.io$|^jobs\.eu\.lever\.co$")
 NOT_SLUGS = {"embed", "jobs", "j", "api", "v1", "careers"}
 
 
@@ -44,17 +45,15 @@ def queries(cfg, days=1):
     for term in role_terms(cfg):
         for kind, site in SITES.items():
             q = f'site:{site} "{term}"{remote}'
-            out.append({"kind": kind, "term": term, "query": q,
+            out.append({"kind": kind.replace("greenhouse_eu", "greenhouse"), "term": term, "query": q,
                         "google": "https://www.google.com/search?" + urllib.parse.urlencode({"q": q, "tbs": tbs})})
     return out
 
 
 def parse_board(url):
-    """(kind, slug) from a job or board link on one of the four systems; ("eu", host) for EU-hosted boards; None otherwise."""
+    """(kind, slug) from a job or board link on one of the four systems (EU hosts included); None otherwise."""
     u = urllib.parse.urlparse(url.strip() if "://" in url else "https://" + url.strip())
     host = (u.hostname or "").lower()
-    if EU_HOSTS.match(host):
-        return ("eu", host)
     for kind, hre, pre in URL_RE:
         if hre.match(host):
             if kind == "greenhouse" and u.path.startswith("/embed/job_app"):
@@ -75,9 +74,6 @@ def check_boards(cfg, urls):
         p = parse_board(url)
         if not p:
             skipped.append((url, "not a Greenhouse/Ashby/Lever/Workable link"))
-            continue
-        if p[0] == "eu":
-            skipped.append((url, f"EU-hosted board ({p[1]}): not supported by the scan yet"))
             continue
         if p in seen:
             continue

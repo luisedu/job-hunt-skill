@@ -32,8 +32,8 @@ class Parse(unittest.TestCase):
             "https://jobs.ashbyhq.com/roboflow/0b1c": ("ashby", "roboflow"),
             "https://jobs.lever.co/mapbox/abc-123/apply": ("lever", "mapbox"),
             "https://apply.workable.com/huggingface/j/ABC123/": ("workable", "huggingface"),
-            "https://job-boards.eu.greenhouse.io/foo/jobs/1": ("eu", "job-boards.eu.greenhouse.io"),
-            "https://jobs.eu.lever.co/bar/1": ("eu", "jobs.eu.lever.co"),
+            "https://job-boards.eu.greenhouse.io/foo/jobs/1": ("greenhouse", "foo"),  # served by the main Greenhouse API
+            "https://jobs.eu.lever.co/bar/1": ("lever_eu", "bar"),
             "https://example.com/jobs/1": None,
             "https://evil.greenhouse.io.example.com/acme": None,
             "https://apply.workable.com/j/ABC123": None,
@@ -55,7 +55,8 @@ class Workspace(unittest.TestCase):
 
     def test_queries_cover_each_platform_with_time_filter(self):
         qs = D.queries(self.cfg, days=1)
-        self.assertEqual({q["kind"] for q in qs}, set(D.SITES))
+        self.assertEqual({q["kind"] for q in qs}, {"greenhouse", "ashby", "lever", "lever_eu", "workable"})
+        self.assertTrue(any("job-boards.eu.greenhouse.io" in q["query"] for q in qs))
         self.assertTrue(all("tbs=qdr%3Ad" in q["google"] and '"remote"' in q["query"] for q in qs))
         self.assertIn(self.cfg["queries"][0], qs[0]["query"])
         self.assertTrue(all("qdr%3Aw" in q["google"] for q in D.queries(self.cfg, days=7)))

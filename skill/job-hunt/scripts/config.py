@@ -30,7 +30,7 @@ DEFAULTS = {
     "excludedCompanies": [],
     "excludedRoles": [],
     "skills": {"extra": []},
-    "atsBoards": {"greenhouse": [], "ashby": [], "lever": [], "workable": []},
+    "atsBoards": {"greenhouse": [], "ashby": [], "lever": [], "lever_eu": [], "workable": []},
     "fallbackFxPerCurrency": {},
 }
 
