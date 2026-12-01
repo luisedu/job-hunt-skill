@@ -112,5 +112,27 @@ class FilterTest(unittest.TestCase):
         self.assertNotIn("{{", mem)
 
 
+class VagueTitleTest(unittest.TestCase):
+    """A field word plus a vague role word in the title needs at least one field term in a full description."""
+    ROLES = {"titleKeywords": ["vision", "visual", "imaging"], "titleRoleWords": ["engineer", "specialist"],
+             "textKeywords": ["computer vision", "object detection"], "minTextHits": 2, "excludeTitle": ["sales"],
+             "excludeTitleUnlessKeyword": []}
+    R = F.role_patterns({"roles": ROLES})
+    STORE = " Plan store displays, window themes and seasonal product layouts with the retail team. " * 12
+
+    def why(self, title, text):
+        return F.irrelevant_reason(title, text, self.ROLES, self.R)
+
+    def test_vague_title_with_unrelated_description_is_dropped(self):
+        self.assertTrue(self.why("Visual Merchandising Specialist", self.STORE))
+
+    def test_engineer_title_still_passes_on_the_title(self):
+        self.assertIsNone(self.why("Visual AI Engineer", self.STORE))
+
+    def test_vague_title_passes_with_a_field_term_or_a_short_text(self):
+        self.assertIsNone(self.why("Imaging Specialist", self.STORE + " Object detection on X-ray images."))
+        self.assertIsNone(self.why("Imaging Specialist", "Remote, full-time."))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -195,6 +195,10 @@ def attach_net(j, cfg):
     return j["pay_net"]
 
 
+FULL_TEXT = 800  # characters; shorter texts are snippets or titles only, so missing terms prove nothing
+WEAK_ROLE_WORDS = {"specialist", "specialists", "especialista", "especialistas"}  # also used for non-technical jobs
+
+
 def role_patterns(cfg):
     """Compiled role keywords, shared by the filter and discover.py."""
     r = cfg["roles"]
@@ -207,10 +211,15 @@ def irrelevant_reason(title, text, roles, R):
     if R["excl_title"].search(title):
         return "excluded title word"
     kw_title = bool(R["title_kw"].search(title))
-    role_title = bool(R["role"].search(title))
+    role_words = {m.group(0).lower() for m in R["role"].finditer(title)}
+    role_title = bool(role_words)
     hits = len({m.group(0).lower() for m in R["text_kw"].finditer(text)})
     if not ((kw_title and (role_title or hits >= 1)) or (role_title and hits >= roles["minTextHits"])):
         return "not target role"
+    if not hits and len(text) >= FULL_TEXT and kw_title and not (role_words - WEAK_ROLE_WORDS):
+        # e.g. "Visual Merchandising Specialist": a field word and a vague role word in the title, and a full description
+        # without one field term. Engineer/scientist/developer titles keep passing on the title alone.
+        return "not target role (no field terms in the description)"
     if R["excl_unless"].search(title) and not kw_title:
         return "excluded specialisation"
     return None
