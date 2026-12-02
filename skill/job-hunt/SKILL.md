@@ -23,6 +23,12 @@ description: Job search from a local workspace: scan and filter job boards, tail
 4. `python3 SKILL_DIR/scripts/init_workspace.py --workspace <ws> --answers answers.json`
 5. Copy the CV into `<ws>/curriculum/`, fill `curriculum/profile.md` from it, and ask whether the referees agreed to be listed.
 6. Show the created files and the filter config; offer a first scan.
+7. Offer, once and optional: "Want to tell me your career story in your own words? It often holds facts your CV leaves out." Accept it then or any later session (a pasted text or a file in `curriculum/`). From it:
+   - Add facts the CV misses (promotions, product growth, choices made, techniques, tools) to `profile.md` → "Confirmed in conversation", with the date and source.
+   - List conflicts with the CV (numbers, dates, who built what) and anything that may be confidential (employer hardware, clients, internal figures); ask the user before using them, then record the answers.
+   - Tools only tried go to "Do NOT claim".
+   - Pay history goes only to `interview/salary.md`, marked private: never disclosed to employers.
+   - Draft new stories for `interview/stories.md` and suggest CV and LinkedIn lines; the user approves them.
 
 ## 2. Every session
 1. Read `memory.md` and `applications.md`.
