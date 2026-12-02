@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- **Career story (optional):** the first run offers to read the user's career story in their own words. Facts the CV misses go to `profile.md` after the user confirms conflicts and confidential items; pay history stays private in `interview/salary.md`; new interview stories and CV/LinkedIn lines are drafted for approval.
+
 ## 0.3.0 (2026-12-01)
 - **Discover companies** (`discover.py`): site-restricted searches for Greenhouse, Ashby, Lever and Workable with a time filter, run by the user or the assistant's web-search tool (never scraped). Job links found are turned into company boards, checked through the public APIs (live? how many jobs in the target role?) and added to `atsBoards` with `--add` after the user agrees.
 - **EU-hosted boards:** Greenhouse EU links map to the main Greenhouse API; Lever EU boards are a new `atsBoards` key, `lever_eu` (api.eu.lever.co).
