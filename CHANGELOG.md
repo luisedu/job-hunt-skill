@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.1 (2026-12-03)
 - **Career story (optional):** the first run offers to read the user's career story in their own words. Facts the CV misses go to `profile.md` after the user confirms conflicts and confidential items; pay history stays private in `interview/salary.md`; new interview stories and CV/LinkedIn lines are drafted for approval.
 
 ## 0.3.0 (2026-12-01)
