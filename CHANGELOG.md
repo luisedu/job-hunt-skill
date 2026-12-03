@@ -1,6 +1,17 @@
 # Changelog
 
 ## Unreleased
+- **Honesty guard** in `ats_check.py` (section 0, and `--guard-only` for letters and answers): fails a document that contains a `Confidential` or `Do NOT claim` term from `profile.md`, and warns when a verb is stronger than the profile's `Claim wording` allows ("owned the backend" when the agreed wording is "helped"). New `Confidential` and `Claim wording` sections in the profile template.
+- **`insights.py funnel`:** the stage where the search loses (replies, screening calls, interviews) with a plain verdict, plus lessons and reason codes from rejections. `weekly` repeats the verdict when there is one.
+- **`drill.py`:** timed answer practice. `pick` maps questions to `interview/stories.md`; `time` checks a transcript for length (60-90 s), fillers, repeated phrases, a number and a result at the end.
+- **Interview times:** `stage` events take `data.scheduled` with a time and `data.tz`; `insights.py due` shows each interview in the user's and the company's time zones, and `--ics` writes a calendar file with a reminder.
+- **Follow-up drafts:** `insights.py due --drafts` prints a short follow-up per pending application for the user to adapt and send.
+- **Source and board health:** `scan.py` records jobs per source and per company board in `search/scans/health.jsonl`. `insights.py sources` flags sources empty for 3+ full scans in a row; `insights.py boards` lists boards with no matching job (drop candidates) and `--remove` takes them out after the user agrees.
+- **`alive.py`:** checks that kept jobs are still open (404/410, "no longer accepting" pages, redirects to the board's front page) before they are reported.
+- **Filters:** `video required` flag; `contract.minMonths` drops contracts shorter than the user's minimum (reason code `contract_too_short`); `talentPoolsJoined` flags jobs from staffing platforms the user already joined.
+- **`insights.py brief [--lang en|pt]`:** a Markdown summary for a mentor or coach (volume, funnel, drop reasons, applications table, replies by channel), from the outcome log only.
+- **Channels:** `weekly` says when warm channels (referral, inbound, recruiter) answer more often than cold applications, or when none was tried.
+- **`tools/release.py`** (maintainers): bumps the version in the plugin files and dates the CHANGELOG; prints the tag and release commands without running them.
 - **More company job boards:** `atsBoards` now also reads SmartRecruiters, Breezy and Recruitee (public JSON APIs). `--probe-ats` checks them too. Board slugs are validated before they become part of a URL (Breezy and Recruitee put the slug in the host name).
 - **New source `fourdayweek`** (4dayweek.io public API v2, on by default): remote jobs of the last 60 days per query. The site asks for a link back.
 - **Fix:** a partial scan (`scan.py --only …`) is saved as `raw-<date>-<time>-only.json` and never replaces the day's full scan.

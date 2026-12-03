@@ -3,6 +3,7 @@
 `python3 SKILL_DIR/scripts/ats_check.py --cv <pdf> --posting <posting.txt|URL> --title "<posted title>" --workspace <ws>`
 
 Act on every section of the report:
+- **Honesty guard (section 0):** ❌ = a `Confidential` or `Do NOT claim` term from `profile.md` is in the document: remove it. ⚠ = a verb stronger than `Claim wording` allows: soften it. For letters and pasted answers (saved as PDF or text → PDF), run `--guard-only`.
 - **Parsing:** fix every ❌ and ⚠ (selectable text, contact details near the top, standard headings, dates, glued lines, fonts, file name).
 - **Missing but true** (in `profile.md`): add where it fits naturally.
 - **Related evidence:** describe what the user actually did, in the posting's words only when accurate (Kalman filter → state estimation is fine).

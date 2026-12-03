@@ -34,6 +34,20 @@ SCAM = re.compile(r"telegram|whatsapp|wire transfer|western union|check deposit|
                   r"registration fee|application fee|pay (a|the) fee|\busdt\b|bitcoin|crypto(currency)? payment|no experience (required|needed)|"
                   r"earn up to \$|guaranteed (income|earnings)|unlimited earning|text (us|me) at", re.I)
 FREEMAIL = re.compile(r"[\w.+-]+@(gmail|yahoo|hotmail|outlook|proton(mail)?|icloud|aol)\.(com|me)", re.I)
+VIDEO = re.compile(r"(?:record|submit|send|upload|include)\w* (?:a |an |your )?(?:short |brief |\d+[- ]min(?:ute)?s? )?(?:intro(?:duction)? )?video"
+                   r"|video (?:introduction|intro|cover letter|interview|recording|submission)|one[- ]way video|async(?:hronous)? video|loom video"
+                   r"|v[íi]deo de apresenta[çc][ãa]o", re.I)
+CONTRACT_LEN = re.compile(r"(\d{1,2}(?:\.\d)?)(?:\s*[-–]\s*\d{1,2})?[- ]?(week|month|mo)s?\b[- ](?:\w+[- ]){0,2}?(?:contract|engagement|project|assignment|role)"
+                          r"|(?:contract|engagement|project|assignment) (?:length|duration|term)\s*:?\s*(?:of\s+)?(\d{1,2}(?:\.\d)?)\s*(week|month)s?", re.I)
+
+
+def contract_months(text):
+    """Shortest stated contract length in months ("3-month contract", "duration: 6 weeks"), or None. Ranges count their low end."""
+    vals = []
+    for m in CONTRACT_LEN.finditer(text or ""):
+        n, unit = (m.group(1), m.group(2)) if m.group(1) else (m.group(3), m.group(4))
+        vals.append(float(n) / (4.33 if unit.lower().startswith("week") else 1))
+    return round(min(vals), 1) if vals else None
 
 
 def words_re(words):
@@ -285,6 +299,15 @@ def classify(j, cfg, R, fx, today):
     if gm:
         reasons.append(f'talent pool / ghost ("{gm.group(0)}")')
 
+    # ---- application format and contract length
+    vm = VIDEO.search(text)
+    if vm:
+        flags.append(f'video required ("{vm.group(0)[:40]}")')
+    months = contract_months(text)
+    need = (cfg.get("contract") or {}).get("minMonths") or 0
+    if months is not None and need and months < need:
+        reasons.append(f"contract {months:g} months < minimum {need:g}")
+
     # ---- eligibility (advisory: flags only; hard location rules above still decide)
     el = EL.eligibility(j, cfg["person"], today)
     j["eligibility"], j["eligibility_reasons"], j["contract"] = el["verdict"], el["reasons"], el["contract"]
@@ -320,6 +343,8 @@ def classify(j, cfg, R, fx, today):
         reasons.append("role excluded")
     if co and R["applied"] and any(same_company(a, co) for a in R["applied"]):
         flags.append("ALREADY APPLIED / in pipeline")
+    if co and any(same_company(p.lower(), co) for p in cfg.get("talentPoolsJoined") or [] if p):
+        flags.append("talent pool already joined: update your profile there instead of applying again")
 
     # ---- scams
     sc = []

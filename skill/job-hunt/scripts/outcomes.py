@@ -36,6 +36,7 @@ FILTER_CODES = [  # (regex on filter.py reason text, code)
     (r"salary not listed", "salary_unlisted"),
     (r"company excluded", "company_excluded"),
     (r"role excluded", "role_excluded"),
+    (r"^contract .* < minimum", "contract_too_short"),
 ]
 EVENTS = {
     "decision": {"applied", "skipped", "saved"},

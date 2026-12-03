@@ -552,6 +552,27 @@ def probe_ats(slugs):
 SOURCES = {name[4:]: fn for name, fn in list(globals().items()) if name.startswith("src_")}
 
 
+def board_counts(cfg, jobs):
+    """Title-matched jobs per company board ("kind/slug" -> n), zeros included. Job ids start with "<slug>-"."""
+    counts = {f"{k}/{s}": 0 for k, slugs in cfg["atsBoards"].items() if k in ATS_APIS for s in slugs}
+    for j in jobs:
+        if not j.get("source", "").startswith("ATS:"):
+            continue
+        label = j["source"][4:]  # lever_eu boards are labelled "lever"
+        hits = [f"{k}/{s}" for k, slugs in cfg["atsBoards"].items() if k in ATS_APIS and k.split("_")[0] == label
+                for s in slugs if j.get("sid", "").startswith(s + "-")]
+        if hits:
+            counts[max(hits, key=len)] += 1
+    return counts
+
+
+def log_health(scans_dir, stats, boards, partial):
+    """One line per scan in scans/health.jsonl: jobs per source and per company board (insights.py sources / boards read it)."""
+    row = {"date": dt.date.today().isoformat(), "time": f"{dt.datetime.now():%H:%M}", "partial": partial, "sources": stats, "boards": boards}
+    with open(os.path.join(scans_dir, "health.jsonl"), "a", encoding="utf-8") as fh:
+        fh.write(json.dumps(row) + "\n")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--workspace", required=True)
@@ -595,6 +616,7 @@ def main():
             print(f"this scan ({len(allj)} jobs) is much smaller than today's earlier one ({prev}); kept that and saved this as {os.path.basename(fn)}",
                   file=sys.stderr)
     write_atomic(fn, json.dumps(allj))
+    log_health(out, stats, board_counts(cfg, allj) if "ats" in enabled else {}, bool(a.only))
     print(json.dumps(stats), "total", len(allj))
     print("saved", fn)
 

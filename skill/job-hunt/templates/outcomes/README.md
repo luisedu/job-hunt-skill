@@ -31,14 +31,15 @@
 | `checkin` | `30d`, `90d`, `180d`, `365d`, `left` | after a hire: did the job match the posting, and are you staying? |
 
 ## Reason codes
-- **filter** (automatic): `location_restricted`, `location_unstated`, `onsite`, `stale`, `talent_pool`, `repost`, `pay_below_floor`, `salary_unlisted`, `company_excluded`, `role_excluded`, `other`
-- **decision** (yours), for example: `pay_below_floor_user`, `level`, `location`, `wrong_role`, `company_reputation`, `scam`, `low_fit`, `inbound`, `other`
-- **stage end**, for example: `interview_score`, `no_reply`, `pay_mismatch`, `location_mismatch`, `role_mismatch`, `withdrew_better_offer`, `other`
+- **filter** (automatic): `location_restricted`, `location_unstated`, `onsite`, `stale`, `talent_pool`, `repost`, `pay_below_floor`, `salary_unlisted`, `company_excluded`, `role_excluded`, `contract_too_short`, `other`
+- **decision** (yours), for example: `pay_below_floor_user`, `level`, `location`, `wrong_role`, `company_reputation`, `scam`, `low_fit`, `inbound`, `contract_too_short`, `video_required`, `other`
+- **stage end**, for example: `interview_score`, `no_reply`, `pay_mismatch`, `location_mismatch`, `role_mismatch`, `withdrew_better_offer`, `work_style_signal`, `other`
 
 Add new codes freely, but list them here.
 
 ## Useful `data` keys
-- **interview:** `format` (`ai-audio`, `ai-interview`, `video-call`, `take-home`, `email-questions`, `onsite`), `vendor`, `round`, `minutes`, `scores`
+- **interview:** `format` (`ai-audio`, `ai-interview`, `video-call`, `take-home`, `email-questions`, `onsite`), `vendor`, `round`, `minutes`, `scores`, `scheduled` (`2026-07-01T15:00`) and `tz` (the company's zone, e.g. `Europe/Dublin`)
+- **rejection / withdrawal:** `lesson` (what to change next time), `feedback` (what they said, paraphrased, no names)
 - **application:** `channel` (`greenhouse`, `ashby`, `lever`, `linkedin`, `referral`, `inbound-recruiter`…), `docs` (language), `contract`, `ask`
 - **offer / hire:** `pay`, `currency`, `contract`, `start`
 - **checkin:** `satisfaction` (1–5), `role_matches_posting` (1–5), `would_stay` (y/n), `issues`

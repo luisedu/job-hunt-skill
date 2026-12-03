@@ -59,7 +59,7 @@ class FirstRun(unittest.TestCase):
                             self.assertNotIn("{{", fh.read(), path)
                     cfg = config.load_config(ws)
                     self.assertTrue(cfg["person"]["residence"])
-                    self.assertEqual(I.due(ws), {"follow_up": [], "ghost_risk": [], "interviews": [], "checkins": []})
+                    self.assertFalse(any(I.due(ws).values()))
                     with open(os.path.join(ws, ".gitignore")) as fh:
                         self.assertIn("*", fh.read())
                 finally:

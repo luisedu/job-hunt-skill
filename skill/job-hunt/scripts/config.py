@@ -30,6 +30,8 @@ DEFAULTS = {
     "penalizeKeywords": [],
     "excludedCompanies": [],
     "excludedRoles": [],
+    "contract": {"minMonths": 0},
+    "talentPoolsJoined": [],
     "skills": {"extra": []},
     "atsBoards": {"greenhouse": [], "ashby": [], "lever": [], "lever_eu": [], "workable": [], "smartrecruiters": [], "breezy": [], "recruitee": []},
     "fallbackFxPerCurrency": {},
