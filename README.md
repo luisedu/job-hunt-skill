@@ -105,6 +105,11 @@ After that:
 | "Which companies hire from my country?" | `insights.py employers --suggest-ats` |
 | "What should I learn next?" | `insights.py skills`: gaps across every relevant job, and pay linked to skills |
 | "How did this week go?" | `insights.py weekly`: funnel by channel, follow-ups due, one suggestion |
+| "Where am I losing?" | `insights.py funnel`: the weak stage (replies, screening, interviews) and lessons from rejections |
+| "Practise answers" | `drill.py`: questions mapped to your stories, then a length/filler/number check of each answer |
+| "Brief for my mentor" | `insights.py brief --lang pt`: volume, funnel, drop reasons, applications table |
+| "Which boards are dead?" | `insights.py sources` / `boards`: empty sources and company boards that never match |
+| "Is this job still open?" | `alive.py`: closed, open or check by hand |
 | "Only show EU jobs above €4k" | Rules + filters updated, change logged |
 
 Scripts also run on their own:

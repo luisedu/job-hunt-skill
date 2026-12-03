@@ -197,6 +197,70 @@ def screening(post, ws):
     return out
 
 
+# ------------------------------------------------------------------ honesty guard (CV, letter or answers)
+LEVELS = {"helped": 1, "assisted": 1, "supported": 1, "contributed": 1, "participated": 1, "collaborated": 1,
+          "built": 2, "developed": 2, "implemented": 2, "designed": 2, "created": 2, "wrote": 2, "trained": 2, "deployed": 2,
+          "led": 3, "owned": 3, "headed": 3, "architected": 3, "managed": 3, "drove": 3, "spearheaded": 3, "directed": 3}
+VERB = re.compile(r"\b(" + "|".join(LEVELS) + r"|own(?:s|ing)?|lead(?:s|ing)?|ownership)\b", re.I)
+VERB_BASE = {"own": "owned", "owns": "owned", "owning": "owned", "ownership": "owned", "lead": "led", "leads": "led", "leading": "led"}
+
+
+def profile_section(md, name):
+    m = re.search(rf"^#+\s*{name}.*?$(.*?)(?=^#+\s|\Z)", md, re.M | re.S | re.I)
+    return m.group(1) if m else ""
+
+
+def bullet_terms(section, quotes=True):
+    """Phrases to look for: each bullet's head (before a dash, colon, bracket or semicolon) and, with quotes, anything quoted."""
+    out = []
+    for line in section.splitlines():
+        line = line.strip()
+        if not line.startswith(("-", "*")) or line.lstrip("-* ").startswith("_("):
+            continue
+        body = line.lstrip("-* ").strip()
+        if quotes:  # in "Do NOT claim", quotes usually hold the honest answer, not the term
+            out += re.findall(r"[\"“`]([^\"”`]{2,60})[\"”`]", body)
+        head = re.split(r"\s+[—–-]\s+|[(:;]", body)[0].strip(" .\"'`*“”")
+        if 2 <= len(head) <= 60 and len(head.split()) <= 6:
+            out.append(head)
+    return list(dict.fromkeys(t for t in out if t.strip()))
+
+
+def phrase_re(t):
+    return re.compile(r"(?<![\w])" + re.escape(t.strip()).replace(r"\ ", r"\s+") + r"(?![\w])", re.I)
+
+
+def guard(text, ws):
+    """Confidential terms, 'Do NOT claim' items and over-strong claims in a document. [(level, message)]."""
+    p = os.path.join(ws or "", "curriculum", "profile.md")
+    if not ws or not os.path.exists(p):
+        return []
+    md = open(p, encoding="utf-8").read()
+    flat = re.sub(r"\s+", " ", text)
+    out = []
+    for label, sec in (("CONFIDENTIAL", "confidential"), ("Do NOT claim", "do not claim")):
+        for t in bullet_terms(profile_section(md, sec), quotes=sec == "confidential"):
+            m = phrase_re(t).search(flat)
+            if m:
+                ctx = flat[max(0, m.start() - 40):m.end() + 40].strip()
+                out.append(("fail", f"{label} term in the document: '{t}' (…{ctx}…). Remove it"))
+    for line in profile_section(md, "claim wording").splitlines():
+        m = re.match(r"\s*[-*]\s*(.+?)\s*:\s*([a-z]+)\b", line)
+        if not m or m.group(2).lower() not in LEVELS:
+            continue
+        topic, cap = m.group(1).strip(), LEVELS[m.group(2).lower()]
+        trx = phrase_re(topic)
+        for sent in re.split(r"(?<=[.;!?])\s+|\n|•", text):
+            if not trx.search(sent):
+                continue
+            for v in VERB.finditer(sent):
+                w = VERB_BASE.get(v.group(1).lower(), v.group(1).lower())
+                if LEVELS.get(w, 0) > cap:
+                    out.append(("warn", f"'{v.group(1)}' is stronger than the agreed wording for '{topic}' ({m.group(2)}): “{sent.strip()[:120]}”"))
+                    break
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--cv", required=True)
@@ -204,6 +268,7 @@ def main():
     ap.add_argument("--title", help="job title as posted")
     ap.add_argument("--workspace", help="workspace (profile.md, memory.md, filters.md)")
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--guard-only", action="store_true", help="only the honesty guard (letters, answers): confidential, Do NOT claim, claim wording")
     a = ap.parse_args()
     ws = os.path.abspath(os.path.expanduser(a.workspace)) if a.workspace else None
     cfg = None
@@ -211,8 +276,18 @@ def main():
         from config import load_config
         cfg = load_config(ws, require_queries=False)
     text = pdf_text(a.cv)
+    g = guard(text, ws)
+    mark = {"ok": "✅", "warn": "⚠ ", "fail": "❌"}
+    if a.guard_only:
+        if a.json:
+            print(json.dumps({"guard": g}, ensure_ascii=False, indent=1))
+        else:
+            print("Honesty guard (profile.md: Confidential, Do NOT claim, Claim wording)")
+            for lvl, msg in g or [("ok", "nothing found")]:
+                print(f"   {mark[lvl]} {msg}")
+        raise SystemExit(1 if any(lvl == "fail" for lvl, _ in g) else 0)
     pages, not_emb = pdf_meta(a.cv)
-    report = {"parsing": parse_checks(a.cv, text, pages, not_emb)}
+    report = {"guard": g, "parsing": parse_checks(a.cv, text, pages, not_emb)}
     post = posting_text(a.posting)
     if post:
         rows, (cov, n) = keywords(text, post, cfg, ws)
@@ -220,7 +295,10 @@ def main():
     if a.json:
         print(json.dumps(report, ensure_ascii=False, indent=1))
         return
-    mark = {"ok": "✅", "warn": "⚠ ", "fail": "❌"}
+    if ws:
+        print("0. Honesty guard (profile.md: Confidential, Do NOT claim, Claim wording)")
+        for lvl, msg in g or [("ok", "nothing found")]:
+            print(f"   {mark[lvl]} {msg}")
     print("1. Parsing (what an ATS reads)")
     for lvl, msg in report["parsing"]:
         print(f"   {mark[lvl]} {msg}")
