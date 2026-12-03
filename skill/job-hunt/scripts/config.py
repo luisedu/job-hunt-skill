@@ -8,6 +8,7 @@ DEFAULTS = {
     "sources": {
         "remoterocketship": False, "remoteok": True, "remotive": True, "himalayas": True, "jobicy": True,
         "arbeitnow": False, "weworkremotely": True, "workingnomads": True, "getonbrd": False, "gupy": False, "hn": True, "ats": True, "perfectrole": False,
+        "fourdayweek": True, "workablejobs": False,
     },
     "remoteRocketship": {"apiKeyFile": "~/.config/remoterocketship/api-key", "seniority": ["mid", "senior"], "maxPages": 3},
     "roles": {
@@ -30,7 +31,7 @@ DEFAULTS = {
     "excludedCompanies": [],
     "excludedRoles": [],
     "skills": {"extra": []},
-    "atsBoards": {"greenhouse": [], "ashby": [], "lever": [], "lever_eu": [], "workable": []},
+    "atsBoards": {"greenhouse": [], "ashby": [], "lever": [], "lever_eu": [], "workable": [], "smartrecruiters": [], "breezy": [], "recruitee": []},
     "fallbackFxPerCurrency": {},
 }
 

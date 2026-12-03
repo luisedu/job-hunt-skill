@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+- **More company job boards:** `atsBoards` now also reads SmartRecruiters, Breezy and Recruitee (public JSON APIs). `--probe-ats` checks them too. Board slugs are validated before they become part of a URL (Breezy and Recruitee put the slug in the host name).
+- **New source `fourdayweek`** (4dayweek.io public API v2, on by default): remote jobs of the last 60 days per query. The site asks for a link back.
+- **New source `workablejobs`** (jobs.workable.com, off by default): one search across every Workable employer, remote jobs only. Undocumented JSON behind the public site; robots.txt allows it and its terms have no automation clause (checked 2026-12).
+
 ## 0.3.1 (2026-12-03)
 - **Career story (optional):** the first run offers to read the user's career story in their own words. Facts the CV misses go to `profile.md` after the user confirms conflicts and confidential items; pay history stays private in `interview/salary.md`; new interview stories and CV/LinkedIn lines are drafted for approval.
 

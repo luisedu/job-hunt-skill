@@ -388,13 +388,60 @@ def src_perfectrole(cfg):
     return out
 
 
+def src_fourdayweek(cfg):
+    """4dayweek.io public API (v2, no key; 60 requests/min). It asks for a link back: show the source and job link in reports.
+    New listings can take up to 48 hours to appear."""
+    out = []
+    for t in cfg["queries"]:
+        d = getj("https://4dayweek.io/api/v2/jobs?work_arrangement=remote&posted_after=60&limit=100&q=" + quote(t)) or {}
+        for j in d.get("data") or []:
+            locs = j.get("locations") or []
+            where = "; ".join(f"{x.get('work_arrangement') or ''} {x.get('country') or x.get('continent') or ''}".strip() for x in locs)
+            mx = j.get("salary_max")
+            sal = dict(min=(j.get("salary_min") or 0) / 100 or None, max=mx / 100, cur=j.get("salary_currency") or "USD",
+                       per=j.get("salary_period") or "year") if mx else None
+            out.append(job("4dayweek", j.get("id") or j.get("slug"), j.get("title"), (j.get("company") or {}).get("name"),
+                           f"{j.get('work_arrangement') or ''} {where}", j.get("url"),
+                           f"{j.get('description') or ''} schedule: {j.get('schedule_type') or ''} level: {j.get('level') or ''}",
+                           pdate(j.get("posted_at")), sal))
+    return out
+
+
+def src_workablejobs(cfg):
+    """jobs.workable.com: one search across every employer that uses Workable. Remote jobs only, first 2 pages per query.
+    Undocumented JSON behind the public site (its robots.txt allows it; no automation clause in its terms, checked 2026-12): off by default."""
+    out, seen = [], set()
+    for t in cfg["queries"]:
+        cursor = None
+        for _ in range(2):
+            d = getj("https://jobs.workable.com/api/v1/jobs?workplace=remote&query=" + quote(t) + (f"&pageToken={quote(cursor)}" if cursor else "")) or {}
+            for j in d.get("jobs") or []:
+                if j.get("id") in seen:  # the same job matches several queries
+                    continue
+                seen.add(j.get("id"))
+                lo = j.get("location") or {}
+                where = ", ".join(x for x in (lo.get("city"), lo.get("subregion"), lo.get("countryName")) if x)
+                out.append(job("Workable", j.get("id"), j.get("title"), (j.get("company") or {}).get("title"),
+                               f"{j.get('workplace') or ''} {where}", j.get("url"),
+                               " ".join(str(j.get(k) or "") for k in ("description", "requirementsSection", "benefitsSection")),
+                               pdate(j.get("created"))))
+            cursor = d.get("nextPageToken")
+            if not cursor:
+                break
+    return out
+
+
 ATS_APIS = {
     "greenhouse": "https://boards-api.greenhouse.io/v1/boards/{}/jobs?content=true",
     "ashby": "https://api.ashbyhq.com/posting-api/job-board/{}?includeCompensation=true",
     "lever": "https://api.lever.co/v0/postings/{}?mode=json",
     "lever_eu": "https://api.eu.lever.co/v0/postings/{}?mode=json",  # boards on jobs.eu.lever.co (Greenhouse EU boards answer on the main API)
     "workable": "https://apply.workable.com/api/v1/widget/accounts/{}?details=true",
+    "smartrecruiters": "https://api.smartrecruiters.com/v1/companies/{}/postings?limit=100",
+    "breezy": "https://{}.breezy.hr/json",  # the slug is a subdomain: checked against SLUG_RE first
+    "recruitee": "https://{}.recruitee.com/api/offers/",
 }
+SLUG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$")  # a board slug from filters.md, never a host, path or query
 
 
 def ats_title_re(cfg):
@@ -404,6 +451,8 @@ def ats_title_re(cfg):
 
 def ats_board(kind, slug, title_re):
     """One company's public job board. Keeps titles that match the target keywords."""
+    if not SLUG_RE.match(slug or "") or (kind in ("breezy", "recruitee") and "." in slug):
+        return []
     d = getj(ATS_APIS[kind].format(slug))
     out = []
     if kind == "greenhouse":
@@ -439,11 +488,45 @@ def ats_board(kind, slug, title_re):
                 loc = ("remote " if j.get("telecommuting") else "") + ", ".join(x for x in (j.get("city"), j.get("state"), j.get("country")) if x)
                 out.append(job("ATS:workable", f"{slug}-{j.get('shortcode')}", j.get("title"), d.get("name") or slug, loc,
                                j.get("url") or j.get("shortlink"), j.get("description") or "", pdate(j.get("published_on") or j.get("created_at"))))
+    elif kind == "smartrecruiters":
+        for j in (d or {}).get("content") or []:
+            if not title_re.search(j.get("name") or ""):
+                continue
+            lo = j.get("location") or {}
+            wt = "remote" if lo.get("remote") else "hybrid" if lo.get("hybrid") else "onsite"
+            jid = str(j.get("id") or "")
+            detail = getj(f"https://api.smartrecruiters.com/v1/companies/{slug}/postings/{quote(jid)}") or {}  # the list has no description
+            sec = (detail.get("jobAd") or {}).get("sections") or {}
+            text = " ".join(strip((sec.get(k) or {}).get("text")) for k in ("jobDescription", "qualifications", "additionalInformation"))
+            out.append(job("ATS:smartrecruiters", f"{slug}-{jid}", j.get("name"), (j.get("company") or {}).get("name") or slug,
+                           f"{wt} {lo.get('fullLocation') or lo.get('country') or ''}", f"https://jobs.smartrecruiters.com/{slug}/{quote(jid)}",
+                           text, pdate(j.get("releasedDate"))))
+    elif kind == "breezy":
+        for j in d if isinstance(d, list) else []:
+            if not title_re.search(j.get("name") or ""):
+                continue
+            locs = j.get("locations") or [j.get("location") or {}]
+            remote = any(x.get("is_remote") for x in locs)
+            where = "; ".join(x.get("name") or (x.get("country") or {}).get("name") or "" for x in locs)
+            detail = " ".join(str((x.get("remote_details") or {}).get("label") or "") for x in locs)
+            out.append(job("ATS:breezy", f"{slug}-{j.get('id')}", j.get("name"), (j.get("company") or {}).get("name") or slug,
+                           f"{'remote' if remote else 'onsite'} {where} {detail}", j.get("url"),
+                           f"{(j.get('type') or {}).get('name') or ''} {j.get('salary') or ''}", pdate(j.get("published_date"))))
+    elif kind == "recruitee":
+        for j in (d or {}).get("offers") or []:
+            if not title_re.search(j.get("title") or ""):
+                continue
+            wt = "remote" if j.get("remote") else "hybrid" if j.get("hybrid") else "onsite"
+            sal = j.get("salary") or {}
+            sal = dict(min=sal.get("min"), max=sal.get("max"), cur=sal.get("currency"), per=sal.get("period")) if sal.get("max") else None
+            out.append(job("ATS:recruitee", f"{slug}-{j.get('id')}", j.get("title"), j.get("company_name") or slug,
+                           f"{wt} {j.get('location') or ''}", j.get("careers_url"),
+                           f"{j.get('description') or ''} {j.get('requirements') or ''}", pdate(j.get("published_at") or j.get("created_at")), sal))
     return out
 
 
 def src_ats(cfg):
-    """Companies' own job boards (Greenhouse, Ashby, Lever, Workable) listed in filters.md -> atsBoards.
+    """Companies' own job boards (Greenhouse, Ashby, Lever, Workable, SmartRecruiters, Breezy, Recruitee) listed in filters.md -> atsBoards.
     Catches openings before the aggregators do. Find a company's slug with: scan.py --probe-ats name1,name2"""
     title_re = ats_title_re(cfg)
     pairs = [(k, s) for k, slugs in cfg["atsBoards"].items() if k in ATS_APIS for s in slugs]

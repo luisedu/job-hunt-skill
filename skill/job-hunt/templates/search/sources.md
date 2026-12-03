@@ -10,6 +10,8 @@ Implemented in the skill's `scripts/scan.py`. Turn on/off in `search/filters.md`
 | `jobicy` | Jobicy API | global remote | Per query as tag. `jobGeo` |
 | `weworkremotely` | WWR RSS | global remote | Category feeds. `region` tag |
 | `workingnomads` | Working Nomads API | global remote | Small feed |
+| `fourdayweek` | 4dayweek.io API (v2) | global, 4-day-week and other jobs | Public, no key, 60 requests/min; asks for a link back (show source + link). Remote jobs of the last 60 days per query; new listings appear after up to 48 h |
+| `workablejobs` | jobs.workable.com | every employer on Workable | **Off by default.** Remote jobs, 2 pages per query. Undocumented JSON behind the public site: robots.txt allows it and its terms have no automation clause (checked 2026-12), but it may change without notice |
 | `hn` | HN "Who is hiring" | startups, many remote | Latest monthly thread found automatically |
 | `arbeitnow` | Arbeitnow API | Europe (mostly DE) | Mostly onsite. Enable for EU candidates |
 | `getonbrd` | GetOnBoard API | LATAM | Never add `expand=` (returns 0) |
@@ -27,7 +29,7 @@ Use the skill's `verify_company.py` (domain age, mail, website, job board, recru
 _(add quirks, broken endpoints and yield observations here)_
 
 ## Company job boards (`ats` source)
-Public JSON APIs, no key: Greenhouse, Ashby, Lever, Workable. List target companies in `filters.md` → `atsBoards`. Most companies hire locally, so the value is catching a remote opening for your region the day it's posted. Many large companies use Workday or their own site instead: check those by hand.
+Public JSON APIs, no key: Greenhouse, Ashby, Lever, Workable, SmartRecruiters, Breezy, Recruitee (keys in `atsBoards`: `greenhouse`, `ashby`, `lever`, `lever_eu`, `workable`, `smartrecruiters`, `breezy`, `recruitee`). List target companies in `filters.md` → `atsBoards`. Most companies hire locally, so the value is catching a remote opening for your region the day it's posted. Many large companies use Workday or their own site instead: check those by hand.
 
 ## Pages that block plain HTTP
 If a page needs JavaScript or blocks scripts (some LinkedIn posts, some career sites), a scraping MCP such as Firecrawl can read it. Use it only as a fallback for single pages; free tiers have small credit budgets.

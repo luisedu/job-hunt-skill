@@ -6,8 +6,8 @@
 
 A [Claude Code](https://claude.com/claude-code) skill that runs your job search from a local folder of Markdown files:
 
-- **Scans public job boards** (RemoteOK, Remotive, Himalayas, Jobicy, We Work Remotely, Working Nomads, HN "Who is hiring", Arbeitnow, GetOnBoard, and optionally Remote Rocketship with your own key).
-- **Watches companies' own job boards** (Greenhouse, Ashby, Lever, Workable) for the companies you list, so you see openings the day they are posted. `--probe-ats` finds each company's board.
+- **Scans public job boards** (RemoteOK, Remotive, Himalayas, Jobicy, We Work Remotely, Working Nomads, HN "Who is hiring", Arbeitnow, GetOnBoard, 4dayweek, optionally the Workable job search, and Remote Rocketship with your own key).
+- **Watches companies' own job boards** (Greenhouse, Ashby, Lever, Workable, SmartRecruiters, Breezy, Recruitee) for the companies you list, so you see openings the day they are posted. `--probe-ats` finds each company's board.
 - **Answers "can they hire me, and what will I take home?"** Each job gets an eligibility verdict that tells *residence* apart from *right to work* (a passport isn't an address), detects the contract type (local payroll, PJ, contractor, employer of record) and time-zone overlap, and estimates **net monthly pay** per contract. Brazil (CLT, PJ, export of services) is the first country module; other countries use your own flat rates.
 - **Checks whether a company is real:** domain age, mail setup, website, public job board, recruiter email, LEI and the Brazilian CNPJ registry, combined into an explainable trust score. It never says "safe".
 - **Turns your history into decisions:** which employers keep posting jobs you can take (and their job boards), each company's reply rate and interview format, the most-requested skills you lack and which ones come with better pay, and a weekly search-health check with one concrete suggestion.
