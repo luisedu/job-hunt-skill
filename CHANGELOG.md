@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 (2026-12-03)
 - **Honesty guard** in `ats_check.py` (section 0, and `--guard-only` for letters and answers): fails a document that contains a `Confidential` or `Do NOT claim` term from `profile.md`, and warns when a verb is stronger than the profile's `Claim wording` allows ("owned the backend" when the agreed wording is "helped"). New `Confidential` and `Claim wording` sections in the profile template.
 - **`insights.py funnel`:** the stage where the search loses (replies, screening calls, interviews) with a plain verdict, plus lessons and reason codes from rejections. `weekly` repeats the verdict when there is one.
 - **`drill.py`:** timed answer practice. `pick` maps questions to `interview/stories.md`; `time` checks a transcript for length (60-90 s), fillers, repeated phrases, a number and a result at the end.
