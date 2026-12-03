@@ -105,3 +105,25 @@ class NewSourcesTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PartialScanFileTest(unittest.TestCase):
+    def test_only_scan_never_replaces_main_file(self):
+        import datetime as dt, json, shutil, tempfile
+        from unittest import mock
+        ws = tempfile.mkdtemp()
+        try:
+            os.makedirs(os.path.join(ws, "search", "scans"))
+            with open(os.path.join(ws, "search", "filters.md"), "w") as fh:
+                fh.write('```json\n{"queries": ["vision"]}\n```\n')
+            main = os.path.join(ws, "search", "scans", f"raw-{dt.date.today().isoformat()}.json")
+            with open(main, "w") as fh:
+                json.dump([{"sid": str(i)} for i in range(10)], fh)
+            fake = {"remoteok": lambda cfg: [{"sid": str(i)} for i in range(8)]}
+            with mock.patch.object(S, "SOURCES", fake), mock.patch.object(sys, "argv", ["scan.py", "--workspace", ws, "--only", "remoteok"]):
+                S.main()
+            with open(main) as fh:
+                self.assertEqual(len(json.load(fh)), 10)  # 8 > 10/2, but a partial scan still goes to its own file
+            self.assertTrue(any(f.endswith("-only.json") for f in os.listdir(os.path.dirname(main))))
+        finally:
+            shutil.rmtree(ws)
