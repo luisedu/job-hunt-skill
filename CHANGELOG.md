@@ -3,6 +3,7 @@
 ## Unreleased
 - **More company job boards:** `atsBoards` now also reads SmartRecruiters, Breezy and Recruitee (public JSON APIs). `--probe-ats` checks them too. Board slugs are validated before they become part of a URL (Breezy and Recruitee put the slug in the host name).
 - **New source `fourdayweek`** (4dayweek.io public API v2, on by default): remote jobs of the last 60 days per query. The site asks for a link back.
+- **Fix:** a partial scan (`scan.py --only …`) is saved as `raw-<date>-<time>-only.json` and never replaces the day's full scan.
 - **New source `workablejobs`** (jobs.workable.com, off by default): one search across every Workable employer, remote jobs only. Undocumented JSON behind the public site; robots.txt allows it and its terms have no automation clause (checked 2026-12).
 
 ## 0.3.1 (2026-12-03)

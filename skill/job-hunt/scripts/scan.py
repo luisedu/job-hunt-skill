@@ -586,7 +586,9 @@ def main():
     out = os.path.join(ws, "search", "scans")
     os.makedirs(out, exist_ok=True)
     fn = os.path.join(out, f"raw-{dt.date.today().isoformat()}.json")
-    if os.path.exists(fn):  # never replace a good same-day scan with an empty or much smaller one
+    if a.only:  # a partial scan (--only) never becomes the day's main file, which filter.py reads
+        fn = fn.replace(".json", f"-{dt.datetime.now():%H%M}-only.json")
+    elif os.path.exists(fn):  # never replace a good same-day scan with an empty or much smaller one
         prev = len(read_json(fn))
         if len(allj) < prev / 2:
             fn = fn.replace(".json", f"-{dt.datetime.now():%H%M}.json")
