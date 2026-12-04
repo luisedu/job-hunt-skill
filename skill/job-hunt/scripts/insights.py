@@ -348,13 +348,21 @@ def due(ws, today=None):
                 out["follow_up"].append((name, age))
                 title = next((e.get("title") for e in evs if e.get("title")), "the role")
                 out["drafts"].append((name, followup_draft(name, title, sub, bool(nudged))))
-        for e in evs:
+        # Only the newest booking counts: an older "scheduled" was moved or cancelled, and a later
+        # event marked done/cancelled means the interview is no longer ahead.
+        booked = [i for i, e in enumerate(evs) if e["event"] == "stage" and (e.get("data") or {}).get("scheduled")]
+        latest = []
+        if booked:
+            i = booked[-1]
+            if not any((e.get("data") or {}).get("done") or (e.get("data") or {}).get("cancelled") for e in evs[i + 1:]):
+                latest = [evs[i]]
+        for e in latest:
             when = (e.get("data") or {}).get("scheduled")
             if e["event"] == "stage" and when and re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(when)):
                 d = (dt.date.fromisoformat(when) - today).days
                 if 0 <= d <= 7 and not set(st) & ENDED:
                     out["interviews"].append((name, when))
-        for e in evs:
+        for e in latest:
             d = e.get("data") or {}
             when = str(d.get("scheduled") or "")
             if e["event"] == "stage" and re.fullmatch(r"\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}", when) and not set(st) & ENDED:
