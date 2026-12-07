@@ -407,6 +407,63 @@ def src_fourdayweek(cfg):
     return out
 
 
+FH_REGION = {"global": "Worldwide", "latam": "LATAM", "north_america": "North America", "eu": "Europe", "uk": "United Kingdom",
+             "mena": "Middle East", "africa": "Africa", "apac": "Asia-Pacific", "cis": "CIS"}
+
+
+def src_freehire(cfg):
+    """freehire.me: open-source search over ~490 company job boards, de-duplicated, with region and freshness tags.
+    Public API, no key for personal non-commercial use (300 requests/min per IP; commercial display needs a paid plan).
+    Two remote searches per query: jobs open worldwide, and jobs open to the user's country of residence (person.residence).
+    Region tags can be wrong, so the location is rebuilt from the posting and eligibility is still checked."""
+    res = ((cfg.get("person") or {}).get("residence") or "").lower()
+    scopes = ["regions=global"] + ([f"countries={quote(res)}"] if re.fullmatch(r"[a-z]{2}", res) else [])
+    out, seen = [], set()
+    for t in cfg["queries"]:
+        for scope in scopes:
+            d = getj(f"https://freehire.me/api/v1/jobs/search?work_mode=remote&limit=100&{scope}&q=" + quote(t)) or {}
+            for j in d.get("data") or []:
+                sid = j.get("public_slug")
+                if not sid or sid in seen or j.get("closed_at"):
+                    continue
+                seen.add(sid)
+                regions = j.get("regions") or []
+                if j.get("location"):
+                    where = j["location"]
+                elif "global" in regions or len(regions) >= 5:
+                    where = "Worldwide"
+                else:
+                    where = ", ".join(FH_REGION.get(r, r) for r in regions)
+                out.append(job("FreeHire", sid, j.get("title"), j.get("company"), f"remote {where}",
+                               j.get("url") or j.get("apply_url"), j.get("description"), pdate(j.get("posted_at"))))
+    return out
+
+
+def src_jobgether(cfg):
+    """jobgether.com search API, documented for AI agents (robots.txt allows it). Up to 25 results a page, 2 pages per query.
+    Locations: filters.md -> "jobgether": {"locations": [...]} (country slugs like "brazil", or "anywhere"). Links are Jobgether pages."""
+    locs = ",".join((cfg.get("jobgether") or {}).get("locations") or ["anywhere"])
+    out, seen = [], set()
+    for t in cfg["queries"]:
+        for page in (1, 2):
+            d = getj(f"https://jobgether.com/api/v1/jobs?limit=25&page={page}&locations={quote(locs)}&keyword=" + quote(t)) or {}
+            for j in d.get("jobs") or []:
+                if j.get("id") in seen:
+                    continue
+                seen.add(j.get("id"))
+                sal = None
+                m = re.fullmatch(r"\s*([\d.]+)\s*-\s*([\d.]+)\s*([A-Z]{3})\s*", str(j.get("salaryRange") or ""))
+                if m:
+                    lo, hi = float(m.group(1)), float(m.group(2))
+                    sal = dict(min=lo, max=hi, cur=m.group(3), per="year" if hi >= 20000 else "month")
+                out.append(job("Jobgether", j.get("id"), j.get("title"), j.get("company"), f"{j.get('remote') or ''} {j.get('location') or ''}",
+                               j.get("url"), f"{j.get('contractType') or ''} {j.get('experience') or ''} {' '.join(j.get('jobFunctions') or [])}",
+                               pdate(j.get("postedAt")), sal))
+            if not (d.get("pagination") or {}).get("hasMore"):
+                break
+    return out
+
+
 def src_workablejobs(cfg):
     """jobs.workable.com: one search across every employer that uses Workable. Remote jobs only, first 2 pages per query.
     Undocumented JSON behind the public site (its robots.txt allows it; no automation clause in its terms, checked 2026-12): off by default."""

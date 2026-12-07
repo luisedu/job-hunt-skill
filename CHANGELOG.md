@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **New sources: `freehire` and `jobgether`** (on by default). FreeHire: open-source search over company job boards, remote jobs open worldwide and in your country of residence. Jobgether: its search API for AI agents, with `"jobgether": {"locations": [...]}` in `filters.md`.
 - **Eligibility, hidden fences:** US-style benefits (medical/dental/vision insurance, disability, HSA, health-insurance premiums) add a "often US hires only" reason and drop a worldwide job to `likely`; "our office in <city>" adds a reason to check. Both are notes, never an exclusion.
 - **Fix, `insights.py due`:** only a job's newest booking counts. A moved or cancelled interview (an older `data.scheduled`) no longer shows as upcoming, and a later event with `data.done` or `data.cancelled` clears it.
 

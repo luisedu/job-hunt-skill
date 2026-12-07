@@ -94,10 +94,53 @@ class NewSourcesTest(unittest.TestCase):
         self.assertIn("remote Brazil", next(j for j in jobs if j["sid"] == "j1")["loc"])
         self.assertTrue(all("workplace=remote" in c for c in calls))
 
+    def test_freehire_scopes_location_and_dedup(self):
+        page = {"data": [
+            {"public_slug": "cv-a", "title": "CV Engineer", "company": "A", "location": "", "regions": ["latam"],
+             "apply_url": "https://freehire.me/api/v1/go/cv-a", "url": "", "description": "<p>detection</p>", "posted_at": "2026-12-01T00:00:00Z"},
+            {"public_slug": "cv-b", "title": "CV Engineer", "company": "B", "location": "", "regions": ["global"], "url": "https://b/jobs/1"},
+            {"public_slug": "cv-c", "title": "CV Engineer", "company": "C", "location": "United States", "regions": ["latam", "north_america"]},
+            {"public_slug": "cv-d", "title": "Old", "company": "D", "closed_at": "2026-11-01"}]}
+        f, calls = with_fake(lambda u: page)
+        old, S.getj = S.getj, f
+        try:
+            jobs = S.src_freehire({"queries": ["computer vision"], "person": {"residence": "BR"}})
+        finally:
+            S.getj = old
+        self.assertEqual(len(calls), 2)                                  # worldwide + country of residence
+        self.assertTrue(any("regions=global" in c for c in calls) and any("countries=br" in c for c in calls))
+        self.assertTrue(all("work_mode=remote" in c for c in calls))
+        by = {j["sid"]: j for j in jobs}
+        self.assertEqual(sorted(by), ["cv-a", "cv-b", "cv-c"])           # closed dropped, repeats kept once
+        self.assertEqual(by["cv-a"]["loc"], "remote LATAM")
+        self.assertEqual(by["cv-b"]["loc"], "remote Worldwide")
+        self.assertEqual(by["cv-c"]["loc"], "remote United States")      # the posting's own location beats region tags
+        self.assertEqual(by["cv-a"]["url"], "https://freehire.me/api/v1/go/cv-a")
+
+    def test_jobgether_locations_salary_pages(self):
+        p1 = {"jobs": [{"id": "g1", "title": "Computer Vision Engineer", "company": "G", "url": "https://jobgether.com/offer/g1",
+                        "location": "Brazil", "remote": "Full Remote", "salaryRange": "90000-120000 USD", "postedAt": "2026-12-01T10:00:00Z"}],
+              "pagination": {"hasMore": True}}
+        p2 = {"jobs": [{"id": "g2", "title": "ML Engineer", "company": "G", "location": "Anywhere", "salaryRange": "5000-7000 USD"}],
+              "pagination": {"hasMore": False}}
+        f, calls = with_fake(lambda u: p2 if "page=2" in u else p1)
+        old, S.getj = S.getj, f
+        try:
+            jobs = S.src_jobgether({"queries": ["computer vision"], "jobgether": {"locations": ["brazil", "anywhere"]}})
+        finally:
+            S.getj = old
+        self.assertEqual(len(calls), 2)
+        self.assertIn("locations=brazil%2Canywhere", calls[0])
+        by = {j["sid"]: j for j in jobs}
+        self.assertEqual(by["g1"]["sal"], {"min": 90000.0, "max": 120000.0, "cur": "USD", "per": "year"})
+        self.assertEqual(by["g2"]["sal"]["per"], "month")
+        self.assertIn("Full Remote Brazil", by["g1"]["loc"])
+
     def test_defaults(self):
         from config import DEFAULTS
         self.assertTrue(DEFAULTS["sources"]["fourdayweek"])
         self.assertFalse(DEFAULTS["sources"]["workablejobs"])
+        self.assertTrue(DEFAULTS["sources"]["freehire"] and DEFAULTS["sources"]["jobgether"])
         for k in ("smartrecruiters", "breezy", "recruitee"):
             self.assertIn(k, DEFAULTS["atsBoards"])
             self.assertIn(k, S.ATS_APIS)
