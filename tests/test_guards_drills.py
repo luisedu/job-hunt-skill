@@ -104,6 +104,21 @@ class Due(Base):
         self.assertIn("Vision Engineer", r["drafts"][0][1])
         self.assertIn("Acme", r["drafts"][0][1])
 
+    def test_only_newest_booking_counts(self):
+        # Booked for 07-03, moved to 06-29 (past), then marked done: no upcoming interview.
+        Log(self.ws).append([
+            {"date": "2026-06-20", "event": "stage", "job": "s/eng", "company": "S", "value": "interview", "data": {"scheduled": "2026-07-03 12:30"}},
+            {"date": "2026-06-27", "event": "stage", "job": "s/eng", "company": "S", "value": "interview", "data": {"scheduled": "2026-06-29T13:00"}},
+            {"date": "2026-06-29", "event": "stage", "job": "s/eng", "company": "S", "value": "interview", "data": {"done": True}},
+        ])
+        r = I.due(self.ws, TODAY)
+        self.assertEqual(r["interview_times"], [])
+        self.assertEqual(r["interviews"], [])
+        # A newer booking ahead still shows.
+        Log(self.ws).append([{"date": "2026-06-30", "event": "stage", "job": "s/eng", "company": "S", "value": "interview",
+                              "data": {"scheduled": "2026-07-02T10:00"}}])
+        self.assertEqual(len(I.due(self.ws, TODAY)["interview_times"]), 1)
+
     def test_offsets(self):
         self.assertEqual(I.zone("UTC-3").utcoffset(None), dt.timedelta(hours=-3))
         self.assertEqual(I.zone("GMT+5:30").utcoffset(None), dt.timedelta(hours=5, minutes=30))
