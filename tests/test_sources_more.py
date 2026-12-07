@@ -117,6 +117,15 @@ class NewSourcesTest(unittest.TestCase):
         self.assertEqual(by["cv-c"]["loc"], "remote United States")      # the posting's own location beats region tags
         self.assertEqual(by["cv-a"]["url"], "https://freehire.me/api/v1/go/cv-a")
 
+    def test_freehire_salary(self):
+        self.assertEqual(S.fh_salary({"enrichment": {"salary_min": 12000, "salary_max": 16000, "salary_period": "year"},
+                                      "description": "Salary: $12.000 - $16.000/year"}),
+                         {"min": 12000, "max": 16000, "cur": None, "per": "year"})        # no currency: filter assumes USD
+        self.assertEqual(S.fh_salary({"enrichment": {"salary_min": 65, "salary_max": 70, "salary_currency": "USD", "salary_period": "hour"}}),
+                         {"min": 65, "max": 70, "cur": "USD", "per": "hour"})
+        self.assertEqual(S.fh_salary({"salary": {"min": 4000, "max": 5000, "period": "month"}, "description": "€4.000"})["cur"], "EUR")
+        self.assertIsNone(S.fh_salary({"enrichment": {}}))
+
     def test_jobgether_locations_salary_pages(self):
         p1 = {"jobs": [{"id": "g1", "title": "Computer Vision Engineer", "company": "G", "url": "https://jobgether.com/offer/g1",
                         "location": "Brazil", "remote": "Full Remote", "salaryRange": "90000-120000 USD", "postedAt": "2026-12-01T10:00:00Z"}],
