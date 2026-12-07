@@ -411,6 +411,22 @@ FH_REGION = {"global": "Worldwide", "latam": "LATAM", "north_america": "North Am
              "mena": "Middle East", "africa": "Africa", "apac": "Asia-Pacific", "cis": "CIS"}
 
 
+def fh_salary(j):
+    """Pay from FreeHire's enrichment (salary_min/max/currency/period), or the job's own `salary` field. A missing
+    currency is guessed from the text's symbol (EUR, GBP, BRL); otherwise the filter assumes USD."""
+    e = j.get("enrichment") or {}
+    lo, hi = e.get("salary_min"), e.get("salary_max")
+    per, cur = e.get("salary_period"), e.get("salary_currency")
+    if not hi and isinstance(j.get("salary"), dict):
+        lo, hi, per, cur = j["salary"].get("min"), j["salary"].get("max"), j["salary"].get("period"), j["salary"].get("currency") or cur
+    if not hi:
+        return None
+    if not cur:
+        text = str(j.get("description") or "")
+        cur = "BRL" if "R$" in text else "EUR" if "€" in text else "GBP" if "£" in text else None
+    return dict(min=lo or hi, max=hi, cur=cur, per=per or "year")
+
+
 def src_freehire(cfg):
     """freehire.me: open-source search over ~490 company job boards, de-duplicated, with region and freshness tags.
     Public API, no key for personal non-commercial use (300 requests/min per IP; commercial display needs a paid plan).
@@ -435,7 +451,7 @@ def src_freehire(cfg):
                 else:
                     where = ", ".join(FH_REGION.get(r, r) for r in regions)
                 out.append(job("FreeHire", sid, j.get("title"), j.get("company"), f"remote {where}",
-                               j.get("url") or j.get("apply_url"), j.get("description"), pdate(j.get("posted_at"))))
+                               j.get("url") or j.get("apply_url"), j.get("description"), pdate(j.get("posted_at")), fh_salary(j)))
     return out
 
 
