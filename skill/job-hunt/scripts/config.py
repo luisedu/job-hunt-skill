@@ -8,8 +8,9 @@ DEFAULTS = {
     "sources": {
         "remoterocketship": False, "remoteok": True, "remotive": True, "himalayas": True, "jobicy": True,
         "arbeitnow": False, "weworkremotely": True, "workingnomads": True, "getonbrd": False, "gupy": False, "hn": True, "ats": True, "perfectrole": False,
-        "fourdayweek": True, "workablejobs": False,
+        "fourdayweek": True, "workablejobs": False, "freehire": True, "jobgether": True,
     },
+    "jobgether": {"locations": ["anywhere"]},
     "remoteRocketship": {"apiKeyFile": "~/.config/remoterocketship/api-key", "seniority": ["mid", "senior"], "maxPages": 3},
     "roles": {
         "titleKeywords": [],

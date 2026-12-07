@@ -11,6 +11,8 @@ Implemented in the skill's `scripts/scan.py`. Turn on/off in `search/filters.md`
 | `weworkremotely` | WWR RSS | global remote | Category feeds. `region` tag |
 | `workingnomads` | Working Nomads API | global remote | Small feed |
 | `fourdayweek` | 4dayweek.io API (v2) | global, 4-day-week and other jobs | Public, no key, 60 requests/min; asks for a link back (show source + link). Remote jobs of the last 60 days per query; new listings appear after up to 48 h |
+| `freehire` | freehire.me API (open source) | ~490 company job boards, de-duplicated | Public, no key for **personal, non-commercial** use (300 requests/min). Two remote searches per query: worldwide and your country (`person.residence`). Region tags can be wrong: the posting's own location wins and eligibility is checked as usual. Links go through a freehire redirect |
+| `jobgether` | Jobgether search API (for AI agents) | remote jobs, global | Public, documented for agents; 25 per page, 2 pages per query. Set `"jobgether": {"locations": ["<country slug>", "anywhere"]}` (e.g. `brazil`). Links are Jobgether pages, not the employer's |
 | `workablejobs` | jobs.workable.com | every employer on Workable | **Off by default.** Remote jobs, 2 pages per query. Undocumented JSON behind the public site: robots.txt allows it and its terms have no automation clause (checked 2026-12), but it may change without notice |
 | `hn` | HN "Who is hiring" | startups, many remote | Latest monthly thread found automatically |
 | `arbeitnow` | Arbeitnow API | Europe (mostly DE) | Mostly onsite. Enable for EU candidates |
