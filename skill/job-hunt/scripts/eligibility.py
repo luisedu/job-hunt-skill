@@ -40,6 +40,11 @@ RIGHT_TO_WORK = re.compile(
     r"(?:right|authori[sz](?:ed|ation)|eligib(?:le|ility)|permit(?:ted)?|legally able) to work (?:in|for) (?:the\s+)?([a-z .]{2,30})"
     r"|work authori[sz]ation (?:in|for) (?:the\s+)?([a-z .]{2,30})|([a-z]+) citizens?(?:hip)? (?:only|required)|citizens? of (?:the\s+)?([a-z .]{2,30})", re.I)
 US_PAYROLL = re.compile(r"\bw-?2\b|security clearance|ts/sci|\bitar\b|u\.?s\.? (person|citizen)|green card|401\(?k\)?", re.I)
+# Softer "hidden fence" signals: US-style benefits and a named office. They never exclude a job on their own.
+US_BENEFITS = re.compile(r"medical,? dental,? (?:and |& )?vision|dental (?:and|&) vision|short[- ]?(?:term )?(?:and|&) long[- ]term disability"
+                         r"|health[- ]insurance premiums|\b(?:hsa|fsa)\b|commuter benefits", re.I)
+OFFICE = re.compile(r"\b(?:our|the) (?:office|offices|hq|headquarters) in ([A-Z]\w+(?: [A-Z]\w+)?)"
+                    r"|\bbased (?:in|out of|at) our ([A-Z]\w+(?: [A-Z]\w+)?) (?:office|hq)")
 EOR = re.compile(r"\b(deel|remote\.com|oyster ?hr|rippling|velocity global|multiplier|papaya global|employer of record|\beor\b)", re.I)
 CONTRACTOR = re.compile(r"\b(contractor|contract role|independent contract|b2b|freelanc|1099|\bpj\b|pessoa jur[ií]dica|invoice)", re.I)
 LOCAL_EMPLOYEE = re.compile(r"\bclt\b|carteira assinada|regime clt", re.I)  # country-specific local payroll terms
@@ -155,6 +160,17 @@ def eligibility(job, person, today=None):
         else:
             verdict = "unclear"
             reasons.append("no location stated")
+
+    us_person = res == "US" or "US" in cits
+    if US_BENEFITS.search(text) and not US_PAYROLL.search(text) and not us_person and verdict != "no":
+        if verdict == "eligible" and WORLD.search(loc):
+            verdict = "likely"
+        reasons.append("lists US-style benefits (medical/dental/vision, disability, HSA): often US hires only; ask how they hire outside the US")
+    office = OFFICE.search(text)
+    if office and verdict != "no":
+        place = next(g for g in office.groups() if g)
+        if res not in countries(place):
+            reasons.append(f"mentions an office in {place}: hires may be expected near it (check)")
 
     contract = detect_contract(job)
     if contract == "eor" and verdict in ("likely", "unclear"):

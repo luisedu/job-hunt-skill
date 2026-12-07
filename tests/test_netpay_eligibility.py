@@ -92,6 +92,20 @@ class Eligibility(unittest.TestCase):
         self.assertEqual((r["verdict"], r["contract"]), ("no", "employee_foreign"))
         self.assertEqual(self.v("Benefits for US staff: 401(k) match.", "Worldwide")["verdict"], "likely")
 
+    def test_hidden_fences(self):
+        r = self.v("Benefits include medical, dental, and vision insurance and short & long term disability.", "Worldwide")
+        self.assertEqual(r["verdict"], "likely")
+        self.assertTrue(any("US-style benefits" in x for x in r["reasons"]))
+        r = self.v("We reimburse up to 100% of health-insurance premiums.", "")
+        self.assertEqual(r["verdict"], "unclear")                         # a note only, never a stronger verdict
+        self.assertTrue(any("US-style benefits" in x for x in r["reasons"]))
+        r = self.v("You will join our office in Berlin some days.", "Worldwide")
+        self.assertEqual(r["verdict"], "eligible")                        # office mention is a note, not a verdict
+        self.assertTrue(any("office in Berlin" in x for x in r["reasons"]))
+        self.assertTrue(any("office in São Paulo" in x for x in self.v("Visit our office in São Paulo.", "Worldwide")["reasons"]))
+        self.assertFalse(any("office" in x for x in self.v("Join our office in Brazil.", "Worldwide")["reasons"]))  # your own country
+        self.assertFalse(any("US-style" in x for x in self.v("Great team, fully remote.", "Worldwide")["reasons"]))
+
     def test_contracts(self):
         self.assertEqual(EL.detect_contract(job("We hire globally through Deel.")), "eor")
         self.assertEqual(EL.detect_contract(job("Independent contractor, paid monthly.")), "contractor")
