@@ -38,7 +38,8 @@ VIDEO = re.compile(r"(?:record|submit|send|upload|include)\w* (?:a |an |your )?(
                    r"|video (?:introduction|intro|cover letter|interview|recording|submission)|one[- ]way video|async(?:hronous)? video|loom video"
                    r"|v[íi]deo de apresenta[çc][ãa]o", re.I)
 CONTRACT_LEN = re.compile(r"(\d{1,2}(?:\.\d)?)(?:\s*[-–]\s*\d{1,2})?[- ]?(week|month|mo)s?\b[- ](?:\w+[- ]){0,2}?(?:contract|engagement|project|assignment|role)"
-                          r"|(?:contract|engagement|project|assignment) (?:length|duration|term)\s*:?\s*(?:of\s+)?(\d{1,2}(?:\.\d)?)\s*(week|month)s?", re.I)
+                          r"|(?:(?:contract|engagement|project|assignment) (?:length|duration|term)|\bduration)\s*:?\s*(?:of\s+)?(\d{1,2}(?:\.\d)?)"
+                          r"(?:\s*[-–]\s*\d{1,2})?\s*(week|month)s?", re.I)
 
 
 def contract_months(text):
