@@ -202,6 +202,9 @@ class FilterFlags(Base):
         _, _, flags = self.classify(self.job("12-month contract.", company="Mercor"), cfg)
         self.assertTrue(any("talent pool already joined" in f for f in flags))
         self.assertIsNone(F.contract_months("10 years of experience in a 5-person team"))
+        self.assertAlmostEqual(F.contract_months("Type: Contract Duration: 3–4 weeks Commitment: 20+ hours/week"), 0.7)
+        self.assertEqual(F.contract_months("Contract length: 6 months"), 6.0)
+        self.assertIsNone(F.contract_months("Shift duration is flexible; long-term role"))
         self.assertFalse(F.VIDEO.search("video analytics and video understanding"))
 
     def test_reason_code(self):

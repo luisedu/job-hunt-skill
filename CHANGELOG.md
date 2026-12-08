@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **Fix, contract length:** "Duration: 3–4 weeks" (a bare "Duration:" label and ranges) is now read, so `contract.minMonths` catches such short gigs.
 - **Fix, `freehire` source:** reads the pay FreeHire extracts (`enrichment.salary_*`, or `salary`), so the pay floor applies to its jobs.
 - **New sources: `freehire` and `jobgether`** (on by default). FreeHire: open-source search over company job boards, remote jobs open worldwide and in your country of residence. Jobgether: its search API for AI agents, with `"jobgether": {"locations": [...]}` in `filters.md`.
 - **Eligibility, hidden fences:** US-style benefits (medical/dental/vision insurance, disability, HSA, health-insurance premiums) add a "often US hires only" reason and drop a worldwide job to `likely`; "our office in <city>" adds a reason to check. Both are notes, never an exclusion.
