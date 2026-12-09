@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **Fix, locations in your country:** a remote job whose location is your country code ("Remote (BR)"), a city from FreeHire's country-of-residence search ("São Carlos, SP", now tagged "(BR)"), or a bare "Remote job" is no longer excluded as "restricted to …".
 - **Fix, contract length:** "Duration: 3–4 weeks" (a bare "Duration:" label and ranges) is now read, so `contract.minMonths` catches such short gigs.
 - **Fix, `freehire` source:** reads the pay FreeHire extracts (`enrichment.salary_*`, or `salary`), so the pay floor applies to its jobs.
 - **New sources: `freehire` and `jobgether`** (on by default). FreeHire: open-source search over company job boards, remote jobs open worldwide and in your country of residence. Jobgether: its search API for AI agents, with `"jobgether": {"locations": [...]}` in `filters.md`.

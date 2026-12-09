@@ -19,6 +19,7 @@ from urllib.parse import quote, urljoin, urlparse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from config import load_config, write_atomic, read_json  # noqa: E402
+import eligibility as EL  # noqa: E402
 
 UA = "Mozilla/5.0 (X11; Linux x86_64) job-hunt-skill/1.0"
 
@@ -431,7 +432,8 @@ def src_freehire(cfg):
     """freehire.me: open-source search over ~490 company job boards, de-duplicated, with region and freshness tags.
     Public API, no key for personal non-commercial use (300 requests/min per IP; commercial display needs a paid plan).
     Two remote searches per query: jobs open worldwide, and jobs open to the user's country of residence (person.residence).
-    Region tags can be wrong, so the location is rebuilt from the posting and eligibility is still checked."""
+    Region tags can be wrong, so the location is rebuilt from the posting and eligibility is still checked.
+    Jobs from the residence search get the country code appended, e.g. "São Carlos, SP (BR)"."""
     res = ((cfg.get("person") or {}).get("residence") or "").lower()
     scopes = ["regions=global"] + ([f"countries={quote(res)}"] if re.fullmatch(r"[a-z]{2}", res) else [])
     out, seen = [], set()
@@ -450,6 +452,11 @@ def src_freehire(cfg):
                     where = "Worldwide"
                 else:
                     where = ", ".join(FH_REGION.get(r, r) for r in regions)
+                if (scope.startswith("countries=") and set(EL.countries(where)) <= {res.upper()}
+                        and not re.search(rf"(?<![A-Za-z]){res.upper()}(?![A-Za-z])", where)):
+                    # From the residence-country search, and the location names no other country ("São Carlos, SP",
+                    # "Remote (BR)"): tag it with the country code so the filter knows it is the user's country.
+                    where += f" ({res.upper()})"
                 out.append(job("FreeHire", sid, j.get("title"), j.get("company"), f"remote {where}",
                                j.get("url") or j.get("apply_url"), j.get("description"), pdate(j.get("posted_at")), fh_salary(j)))
     return out
