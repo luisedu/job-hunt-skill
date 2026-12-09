@@ -207,6 +207,23 @@ class FilterFlags(Base):
         self.assertIsNone(F.contract_months("Shift duration is flexible; long-term role"))
         self.assertFalse(F.VIDEO.search("video analytics and video understanding"))
 
+    def test_residence_code_and_bare_remote_locations(self):
+        cfg = config.load_config(self.ws)
+        cfg["roles"].update(titleKeywords=["computer vision"], textKeywords=["pytorch", "object detection"])
+        cfg["location"]["allowed"] = ["brazil"]
+        cfg["person"] = {"residence": "BR"}
+
+        def loc_reasons(loc, source="FreeHire"):
+            j = dict(self.job("Full-time."), loc=loc, source=source)
+            return [r for r in self.classify(j, cfg)[1] if r.startswith("restricted to")]
+        self.assertEqual(loc_reasons("remote Remote (BR)"), [])                 # residence code as its own token
+        self.assertEqual(loc_reasons("remote São Carlos, SP (BR)"), [])         # tagged by src_freehire
+        self.assertEqual(loc_reasons("remote Remote job"), [])                  # "job" names no place
+        self.assertTrue(loc_reasons("remote Remote - Canada"))                  # a real lock still excludes
+        self.assertTrue(loc_reasons("remote BRNO, Czechia"))                    # "BR" inside a word is not the code
+        cfg["person"] = {"residence": "PT"}
+        self.assertTrue(loc_reasons("remote Remote (BR)"))                      # someone else's country
+
     def test_reason_code(self):
         p = os.path.join(self.ws, "search", "scans", "results-2026-06-30.json")
         self.write(p, json.dumps({"keep": [], "excluded": [dict(self.job("x"), reasons=["contract 3 months < minimum 6"], status="excluded")]}))

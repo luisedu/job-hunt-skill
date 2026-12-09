@@ -267,9 +267,13 @@ def classify(j, cfg, R, fx, today):
         reasons.append("not remote")
     elif L["remoteOnly"] and re.search(r"\bhybrid\b|h[íi]brido", loc, re.I) and not R["hybrid_city"].search(loc):
         reasons.append("hybrid")
-    place = re.sub(r"(?:100%\s*|fully\s+)?\bremot[eo]\b|[()/|]", " ", locl)  # a bare "Remote" names no place
+    # a bare "Remote" (or "Remote job") names no place
+    place = re.sub(r"(?:100%\s*|fully\s+)?\bremot[eo]\b|\b(?:jobs?|work|position|role)\b|[()/|]", " ", locl)
     stated = place.strip(" ,;-") not in ("", "?", "unrestricted") and j["source"] not in ("HN WhoIsHiring", "Gupy")
-    if stated and not GLOBAL.search(locl) and not R["allowed"].search(locl) and not R["hybrid_city"].search(locl):
+    res = ((cfg.get("person") or {}).get("residence") or "").upper()
+    # "Remote (BR)", "São Carlos, SP (BR)": the residence country code, upper case, as its own token
+    home = bool(re.fullmatch(r"[A-Z]{2}", res)) and bool(re.search(rf"(?<![A-Za-z]){res}(?![A-Za-z])", loc))
+    if stated and not home and not GLOBAL.search(locl) and not R["allowed"].search(locl) and not R["hybrid_city"].search(locl):
         reasons.append("restricted to " + locl.strip()[:40])
     m = RESTRICT.search(text)
     if m and not GLOBAL.search(locl) and not R["allowed"].search(locl):

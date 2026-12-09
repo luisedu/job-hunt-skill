@@ -117,6 +117,22 @@ class NewSourcesTest(unittest.TestCase):
         self.assertEqual(by["cv-c"]["loc"], "remote United States")      # the posting's own location beats region tags
         self.assertEqual(by["cv-a"]["url"], "https://freehire.me/api/v1/go/cv-a")
 
+    def test_freehire_tags_residence_country(self):
+        glob_page = {"data": []}
+        home_page = {"data": [
+            {"public_slug": "h-1", "title": "Perception Engineer", "company": "Y", "location": "São Carlos, SP"},
+            {"public_slug": "h-2", "title": "CV Engineer", "company": "M", "location": "Remote (BR)"},
+            {"public_slug": "h-3", "title": "CV Engineer", "company": "U", "location": "United States"}]}
+        f, _ = with_fake(lambda u: home_page if "countries=" in u else glob_page)
+        old, S.getj = S.getj, f
+        try:
+            by = {j["sid"]: j["loc"] for j in S.src_freehire({"queries": ["computer vision"], "person": {"residence": "BR"}})}
+        finally:
+            S.getj = old
+        self.assertEqual(by["h-1"], "remote São Carlos, SP (BR)")      # no other country named: tagged
+        self.assertEqual(by["h-2"], "remote Remote (BR)")              # already tagged once
+        self.assertEqual(by["h-3"], "remote United States")            # another country: left alone
+
     def test_freehire_salary(self):
         self.assertEqual(S.fh_salary({"enrichment": {"salary_min": 12000, "salary_max": 16000, "salary_period": "year"},
                                       "description": "Salary: $12.000 - $16.000/year"}),
