@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+
+- `filter.py`: optional `pay.floorByContract` sets a different monthly floor per detected contract type (for example a higher floor for contractor/PJ jobs, which carry no paid leave or benefits). Falls back to `pay.floorMonthly`.
+- `netpay.py`: `--contract` only accepts known contract types; an unknown name (e.g. `pj` instead of `pj_local`) now fails with the list of choices instead of printing nothing and exiting 0.
 - **Fix, locations in your country:** a remote job whose location is your country code ("Remote (BR)"), a city from FreeHire's country-of-residence search ("São Carlos, SP", now tagged "(BR)"), or a bare "Remote job" is no longer excluded as "restricted to …".
 - **Fix, contract length:** "Duration: 3–4 weeks" (a bare "Duration:" label and ranges) is now read, so `contract.minMonths` catches such short gigs.
 - **Fix, `freehire` source:** reads the pay FreeHire extracts (`enrichment.salary_*`, or `salary`), so the pay floor applies to its jobs.

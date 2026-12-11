@@ -136,3 +136,36 @@ class VagueTitleTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FloorByContractTest(unittest.TestCase):
+    def test_floor_for_picks_contract_floor(self):
+        P = {"floorMonthly": 20000, "floorByContract": {"contractor": 26000}}
+        self.assertEqual(F.floor_for({"contract": "contractor"}, P), 26000)
+        self.assertEqual(F.floor_for({"contract": "employee_local"}, P), 20000)
+        self.assertEqual(F.floor_for({}, P), 20000)
+        self.assertEqual(F.floor_for({"contract": "contractor"}, {"floorMonthly": 20000, "floorByContract": {"contractor": "x"}}), 20000)
+        self.assertEqual(F.floor_for({"contract": "contractor"}, {"floorMonthly": 0}), 0)
+
+    def test_contractor_job_judged_by_its_own_floor(self):
+        ws = tempfile.mkdtemp(prefix="jh-test-")
+        try:
+            subprocess.run([sys.executable, os.path.join(SCRIPTS, "init_workspace.py"), "--workspace", ws,
+                            "--answers", os.path.join(ROOT, "examples", "answers-frontend-portugal.json")], check=True, capture_output=True)
+            fm = os.path.join(ws, "search", "filters.md")
+            md = open(fm).read()
+            md = md.replace('"excludedCompanies"', '"fallbackFxPerCurrency": {"USD": 1.1},\n  "excludedCompanies"', 1)
+            md = md.replace('"floorMonthly":', '"floorByContract": {"contractor": 6000},\n    "floorMonthly":', 1)
+            open(fm, "w").write(md)
+            sal = {"min": 54000, "max": 60000, "cur": "EUR", "per": "year"}  # 4,500–5,000/month
+            jobs = [J("Frontend Engineer", "PayrollCo", "Worldwide", sal=sal),
+                    J("Frontend Engineer", "B2BCo", "Worldwide", sal=sal, text=LONG + " This is a B2B contractor role, you invoice monthly.")]
+            raw = os.path.join(ws, "search", "scans", "raw-2026-06-15.json")
+            json.dump(jobs, open(raw, "w"))
+            r = F.run(ws, raw, TODAY)
+            exc = {j["company"]: j for j in r["excluded"]}
+            self.assertIn("B2BCo", exc)
+            self.assertTrue(any("floor 6,000" in x for x in exc["B2BCo"]["reasons"]), exc["B2BCo"]["reasons"])
+            self.assertFalse(any("floor 6,000" in x for x in (exc.get("PayrollCo") or {}).get("reasons", [])))
+        finally:
+            shutil.rmtree(ws)
