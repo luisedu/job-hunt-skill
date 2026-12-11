@@ -122,3 +122,15 @@ class Eligibility(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NetpayCliTest(unittest.TestCase):
+    def test_unknown_contract_name_is_rejected(self):
+        import shutil, subprocess, tempfile
+        ws = tempfile.mkdtemp(prefix="jh-test-")
+        self.addCleanup(shutil.rmtree, ws)
+        p = subprocess.run([sys.executable, os.path.join(os.path.dirname(N.__file__), "netpay.py"), "--workspace", ws,
+                            "--gross", "30000", "--contract", "pj"], capture_output=True, text=True)
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn("invalid choice", p.stderr)
+        self.assertIn("pj_local", p.stderr)

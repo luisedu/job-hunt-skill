@@ -172,6 +172,9 @@ def net_monthly(gross, contract, person, months_basis=None):
     return out
 
 
+CONTRACTS = ["unknown", "employee_local", "eor", "pj_local", "contractor", "employee_foreign"]
+
+
 def scenarios(gross, contract, currency_is_home, person, months_basis=None):
     """Contracts to estimate for one job. Unknown contract: local options for home-currency pay, else foreign ones."""
     if contract and contract != "unknown":
@@ -193,12 +196,16 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--workspace", required=True)
     ap.add_argument("--gross", type=float, required=True, help="monthly gross in home currency")
-    ap.add_argument("--contract", default="unknown")
+    ap.add_argument("--contract", default="unknown", choices=CONTRACTS,
+                    help="contract type (PJ invoicing a local client = pj_local; a foreign client = contractor)")
     ap.add_argument("--rate", action="store_true", help="gross is a monthly rate (apply contractor billable months)")
     a = ap.parse_args()
     cfg = load_config(os.path.abspath(os.path.expanduser(a.workspace)))
     cur = cfg["profile"]["currency"]
-    for c, r in scenarios(a.gross, a.contract, True if a.contract == "unknown" else None, cfg["person"], "rate" if a.rate else None).items():
+    res = scenarios(a.gross, a.contract, True if a.contract == "unknown" else None, cfg["person"], "rate" if a.rate else None)
+    if not res:
+        sys.exit(f"no estimate for contract '{a.contract}' (employee_foreign has no estimate; check person.netModel / netRates)")
+    for c, r in res.items():
         print(f"{c}: net ≈ {cur} {r['net']:,}/month" if r["net"] is not None else f"{c}: no estimate")
         for x in r["assumptions"]:
             print("   -", x)

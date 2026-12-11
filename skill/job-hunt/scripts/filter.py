@@ -327,10 +327,11 @@ def classify(j, cfg, R, fx, today):
     net = attach_net(j, cfg)
     basis = net if P.get("floorBasis") == "net" and net else pay
     label = "net" if basis is net and net else "pay"
-    if basis and P["floorMonthly"]:
-        if basis[1] < P["floorMonthly"]:
-            reasons.append(f"{label} max ~{cur} {basis[1]:,}/mo < floor {P['floorMonthly']:,}")
-        elif basis[0] < P["floorMonthly"]:
+    floor = floor_for(j, P)
+    if basis and floor:
+        if basis[1] < floor:
+            reasons.append(f"{label} max ~{cur} {basis[1]:,}/mo < floor {floor:,}")
+        elif basis[0] < floor:
             flags.append(f"range starts below floor ({label} {cur} {basis[0]:,}–{basis[1]:,}/mo)")
     elif not pay:
         unlisted = P.get("unlisted", "flag")
@@ -378,6 +379,14 @@ def safe_search(pattern, text):
         return re.search(re.escape(pattern), text, re.I)
 
 
+def floor_for(j, P):
+    """Monthly pay floor for this job: pay.floorByContract[contract] when set (e.g. a higher floor for
+    contractor/PJ work, which has no paid leave, 13th salary or benefits), else pay.floorMonthly."""
+    by = P.get("floorByContract") or {}
+    v = by.get(j.get("contract") or "")
+    return v if isinstance(v, (int, float)) and v > 0 else (P.get("floorMonthly") or 0)
+
+
 def fit_score(j, cfg, R):
     t = (j["title"] + " " + j["text"]).lower()
     s = sum(w for p, w in cfg["fit"].items() if safe_search(p, t))
@@ -386,7 +395,8 @@ def fit_score(j, cfg, R):
     if R["allowed"].search(j["loc"] + " " + j["text"][:3000]):
         s += 3
     pay = j.get("pay_net") if cfg["pay"].get("floorBasis") == "net" and j.get("pay_net") else j.get("pay_monthly")
-    if pay and cfg["pay"]["floorMonthly"] and pay[1] >= cfg["pay"]["floorMonthly"]:
+    floor = floor_for(j, cfg["pay"])
+    if pay and floor and pay[1] >= floor:
         s += 2
     s -= 2 * sum(1 for p in cfg["penalizeKeywords"] if safe_search(p, t))
     return s
