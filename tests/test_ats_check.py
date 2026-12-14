@@ -77,6 +77,16 @@ class PostingChecks(unittest.TestCase):
         self.assertEqual(st["real-time"][0], "not in profile")
         self.assertEqual((cov, n), (2, 5))                     # react, typescript of react/typescript/graphql/docker/real-time
 
+    def test_do_not_claim_wins_over_profile_mention(self):
+        # A note elsewhere in profile.md that names a "Do NOT claim" term must not make it "true, safe to add".
+        open(os.path.join(self.ws, "curriculum", "profile.md"), "w").write(
+            "# Profile\nReact, TypeScript, Docker, GraphQL. Keep Kubernetes out of the Acme CV.\n"
+            "## Do NOT claim\n- Kubernetes (never used)\n- Backend ownership: say helped with the GraphQL API\n")
+        rows, _ = A.keywords(CV, POSTING, None, self.ws)
+        st = {r["term"]: r["status"] for r in rows}
+        self.assertEqual(st["kubernetes"], "do not claim")
+        self.assertEqual(st["graphql"], "add (true, in profile)")  # named only in a bullet's explanation, not its head
+
     def test_related_evidence(self):
         rows, _ = A.keywords(CV, "Need state estimation experience.", None, self.ws)
         r = {x["term"]: x for x in rows}["state estimation"]

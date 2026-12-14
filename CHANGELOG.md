@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Fixed
+- `ats_check.py`: a term named at the head of a "Do NOT claim" bullet now wins over any other mention in `profile.md`. Before, a note such as "keep X out of this CV" made X show up as "missing but true, add it".
+
 - `filter.py`: optional `pay.floorByContract` sets a different monthly floor per detected contract type (for example a higher floor for contractor/PJ jobs, which carry no paid leave or benefits). Falls back to `pay.floorMonthly`.
 - `netpay.py`: `--contract` only accepts known contract types; an unknown name (e.g. `pj` instead of `pj_local`) now fails with the list of choices instead of printing nothing and exiting 0.
 - **Fix, locations in your country:** a remote job whose location is your country code ("Remote (BR)"), a city from FreeHire's country-of-residence search ("São Carlos, SP", now tagged "(BR)"), or a bare "Remote job" is no longer excluded as "restricted to …".

@@ -150,6 +150,9 @@ def keywords(cv_text, post, cfg, ws):
     vocab = sorted({t.lower() for ts in insights.VOCAB.values() for t in ts}
                    | ({t.lower() for t in cfg["roles"]["textKeywords"] + cfg["roles"]["titleKeywords"] + (cfg.get("skills") or {}).get("extra", [])} if cfg else set()))
     have, dnc = insights.profile_terms(ws) if ws else ("", "")
+    # A term named at the head of a "Do NOT claim" bullet wins over any other mention in profile.md (a note such as
+    # "keep X out of this CV" must not turn X into "true, safe to add"). Explanations after the head don't count.
+    dnc_heads = "\n".join(bullet_terms(dnc, quotes=False)) if dnc else ""
     need, nice = split_posting(post)
     rows = []
     for t in vocab:
@@ -160,6 +163,8 @@ def keywords(cv_text, post, cfg, ws):
         note = ""
         if rx.search(cv_text):
             status = "in CV"
+        elif dnc_heads and rx.search(dnc_heads):
+            status, note = "do not claim", dnc_line(dnc, rx)
         elif have and rx.search(have):
             status = "add (true, in profile)"
         elif dnc and rx.search(dnc):
