@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Fixed
+- `filter.py --raw` from another workspace now writes `results-DATE.json` to the `--workspace` folder, not next to the raw file, so refiltering one scan with a second set of rules no longer overwrites the first workspace's results.
 - `ats_check.py`: a term named at the head of a "Do NOT claim" bullet now wins over any other mention in `profile.md`. Before, a note such as "keep X out of this CV" made X show up as "missing but true, add it".
 
 - `filter.py`: optional `pay.floorByContract` sets a different monthly floor per detected contract type (for example a higher floor for contractor/PJ jobs, which carry no paid leave or benefits). Falls back to `pay.floorMonthly`.
