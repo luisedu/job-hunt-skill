@@ -103,6 +103,22 @@ class FilterTest(unittest.TestCase):
     def test_ranking(self):
         self.assertEqual(self.r["keep"][0]["company"], "GoodCo")
 
+    def test_raw_from_another_workspace_writes_results_here(self):
+        other = tempfile.mkdtemp(prefix="jh-other-")
+        try:
+            os.makedirs(os.path.join(other, "search", "scans"))
+            raw = os.path.join(other, "search", "scans", "raw-2026-06-14.json")
+            json.dump([J("Frontend Engineer", "Elsewhere", "Worldwide")], open(raw, "w"))
+            r = F.run(self.ws, raw, TODAY)
+            self.assertEqual(os.path.dirname(r["path"]), os.path.join(self.ws, "search", "scans"))
+            self.assertTrue(os.path.exists(os.path.join(self.ws, "search", "scans", "results-2026-06-14.json")))
+            self.assertFalse(os.path.exists(os.path.join(other, "search", "scans", "results-2026-06-14.json")))
+        finally:
+            shutil.rmtree(other)
+            p = os.path.join(self.ws, "search", "scans", "results-2026-06-14.json")
+            if os.path.exists(p):
+                os.remove(p)
+
     def test_workspace_files(self):
         for f in ("CLAUDE.md", "memory.md", "applications.md", "curriculum/profile.md", "search/filters.md",
                   "search/sources.md", "search/scan-log.md", "interview/stories.md", "interview/salary.md", ".gitignore"):

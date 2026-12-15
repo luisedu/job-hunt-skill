@@ -460,7 +460,10 @@ def run(ws, raw_path=None, today=None):
     keep = sorted([j for j in final if j["status"] == "keep"], key=lambda x: -x["fit"])
     exc = [j for j in final if j["status"] == "excluded"]
     base = os.path.basename(raw_path)
-    res_path = os.path.join(os.path.dirname(raw_path), ("results-" + base[4:]) if base.startswith("raw-") else ("results-" + base))
+    # Results always go to this workspace, even when --raw points into another one (e.g. refiltering
+    # a main scan with a second workspace's rules must not overwrite the main workspace's results).
+    os.makedirs(scans, exist_ok=True)
+    res_path = os.path.join(scans, ("results-" + base[4:]) if base.startswith("raw-") else ("results-" + base))
     if os.path.abspath(res_path) == os.path.abspath(raw_path):
         raise SystemExit("refusing to overwrite the raw scan with results")
     write_atomic(res_path, json.dumps({"keep": keep, "excluded": exc}, ensure_ascii=False, indent=1))
