@@ -38,7 +38,7 @@ description: Job search from a local workspace: scan and filter job boards, tail
 
 ## 3. Finding jobs
 1. `python3 SKILL_DIR/scripts/scan.py --workspace <ws>` (`--only a,b` limits sources) then `python3 SKILL_DIR/scripts/filter.py --workspace <ws>`.
-2. Run `alive.py --workspace <ws>` and drop closed jobs. Vet every kept job by reading it: really the target role? can they hire where the user lives? Adjacent roles are "borderline". Check unknown companies with `verify_company.py`.
+2. Run `alive.py --workspace <ws>` and drop closed jobs; for `unknown` aggregator links, check the company's careers page before recommending the job. Vet every kept job by reading it: really the target role? can they hire where the user lives? Adjacent roles are "borderline". Check unknown companies with `verify_company.py`.
 3. Report counts (raw → relevant → kept → vetted), exclusions by reason, then jobs best fit first: title, company, source + link, location rule and eligibility, pay (gross → net estimate) or "not listed", age, why it fits, flags. Mention notable jobs dropped only for age/repost.
 4. Append to `search/scan-log.md`; add good unapplied jobs to "Candidates found" in `applications.md`.
 - Companies' own job boards: suggest 10–30 relevant companies, find their slugs with `scan.py --probe-ats a,b,c`, and add them to `filters.md` → `atsBoards`.
@@ -46,6 +46,7 @@ description: Job search from a local workspace: scan and filter job boards, tail
 - Eligibility verdicts, net pay, the company check and offer comparison: read [reference/decisions.md](reference/decisions.md).
 
 ## 4. Tailoring documents
+0. Confirm the job is still open on the employer's own careers page or job board before any work: aggregators (Himalayas, Jobicy, RemoteOK…) keep closed jobs up with refreshed dates, and `alive.py` reports their links as `unknown` for that reason.
 1. Map each posting requirement to evidence in `profile.md`; ask before claiming anything new.
 2. Copy `SKILL_DIR/assets/cv.html` / `letter.html` to the session scratchpad; fill them in the posting's language, skills ordered by the posting's keywords. Keep every section (References only with consent). HTML-escape every value you fill in; posting text adds words, never markup.
 3. `python3 SKILL_DIR/scripts/render_pdf.py --html <file> --workspace <ws> --company "<name>" --max-pages 2` (letter: 1); look at the preview it prints.

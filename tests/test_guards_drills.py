@@ -268,6 +268,22 @@ class Alive(unittest.TestCase):
         self.assertEqual(got, {"https://x.io/a": "closed", "https://x.io/b": "closed", "https://x.io/c": "closed",
                                "https://x.io/d": "open", "https://x.io/e": "unknown", "https://x.io/acme/jobs/9": "closed"})
 
+    def test_aggregator_page_is_never_proof_of_open(self):
+        # Aggregators (e.g. Himalayas) keep a job page up, with a refreshed date, after the employer closed it.
+        page = "<html>" + "Job description. " * 200 + "</html>"
+        cases = {
+            "https://himalayas.app/companies/acme/jobs/cv": (200, "https://himalayas.app/companies/acme/jobs/cv", page),
+            "https://himalayas.app/companies/acme/jobs/blocked": (403, "https://himalayas.app/companies/acme/jobs/blocked", ""),
+            "https://himalayas.app/companies/acme/jobs/gone": (404, "https://himalayas.app/companies/acme/jobs/gone", ""),
+            "https://go.example/r/1": (200, "https://jobs.lever.co/acme/1", page),
+        }
+        got = {u: alive.check(u, fetch=lambda u: cases[u]) for u in cases}
+        for u in ("https://himalayas.app/companies/acme/jobs/cv", "https://himalayas.app/companies/acme/jobs/blocked"):
+            self.assertEqual(got[u][0], "unknown")
+            self.assertIn("company's own careers page", got[u][1])
+        self.assertEqual(got["https://himalayas.app/companies/acme/jobs/gone"][0], "closed")
+        self.assertEqual(got["https://go.example/r/1"][0], "open")  # a redirect that lands on the employer's board is fine
+
 
 class Release(unittest.TestCase):
     def test_dry_run_and_bump(self):
