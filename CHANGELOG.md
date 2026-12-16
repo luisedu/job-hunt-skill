@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Fixed
+- `alive.py` no longer reports a job aggregator's page (Himalayas, Jobicy, RemoteOK, We Work Remotely, Working Nomads, Jobgether, FreeHire, Remotive) as proof the job is open: aggregators keep closed jobs up with refreshed dates, so these links are `unknown` until confirmed on the employer's careers page. A 404 still means closed, and a link that redirects to the employer's own board is judged normally. SKILL.md: confirm the job is open before tailoring.
 - `filter.py --raw` from another workspace now writes `results-DATE.json` to the `--workspace` folder, not next to the raw file, so refiltering one scan with a second set of rules no longer overwrites the first workspace's results.
 - `ats_check.py`: a term named at the head of a "Do NOT claim" bullet now wins over any other mention in `profile.md`. Before, a note such as "keep X out of this CV" made X show up as "missing but true, add it".
 

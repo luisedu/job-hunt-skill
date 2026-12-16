@@ -20,6 +20,12 @@ import scan  # noqa: E402
 CLOSED = re.compile(r"no longer (?:accepting|available|open|active)|position (?:has been|is) (?:filled|closed)|job (?:is )?(?:closed|expired|not found)|"
                     r"this (?:job|position|role|posting) (?:has )?(?:expired|closed|been removed)|vaga (?:encerrada|expirada|finalizada)|"
                     r"page (?:not found|you requested could not be found)|\?error=true", re.I)
+# Job aggregators keep a job page up (often with a refreshed date) after the employer closed the job, and some block
+# scripts: their page alone never proves a job is open. Checked on the final URL, so a link that redirects to the
+# employer's own board is judged normally.
+AGGREGATORS = re.compile(r"(?:^|\.)(?:himalayas\.app|jobicy\.com|remoteok\.com|weworkremotely\.com|workingnomads\.com|"
+                         r"jobgether\.com|freehire\.me|remotive\.com)$", re.I)
+AGG_WHY = "aggregator page ({}): it can stay up after the employer closes the job; confirm on the company's own careers page"
 
 
 def check(url, fetch=None):
@@ -31,11 +37,15 @@ def check(url, fetch=None):
         return "closed", f"HTTP {code}"
     if not code:
         return "unknown", "no answer (or a private address refused)"
+    host = urlparse(final or url).netloc.split(":")[0]
+    agg = AGGREGATORS.search(host)
     if code >= 400:
-        return "unknown", f"HTTP {code}"
+        return "unknown", AGG_WHY.format(host) if agg else f"HTTP {code}"
     m = CLOSED.search(final) or CLOSED.search(body[:200000])
     if m:
         return "closed", f'"{m.group(0)[:50]}"'
+    if agg:
+        return "unknown", AGG_WHY.format(host)
     a, b = urlparse(url), urlparse(final)
     if (a.netloc, a.path.rstrip("/")) != (b.netloc, b.path.rstrip("/")) and len([x for x in b.path.split("/") if x]) <= 1:
         return "closed", f"redirected to {final[:80]}"
