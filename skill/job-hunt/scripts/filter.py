@@ -316,6 +316,8 @@ def classify(j, cfg, R, fx, today):
     # ---- eligibility (advisory: flags only; hard location rules above still decide)
     el = EL.eligibility(j, cfg["person"], today)
     j["eligibility"], j["eligibility_reasons"], j["contract"] = el["verdict"], el["reasons"], el["contract"]
+    if el.get("visa"):
+        j["visa"] = el["visa"]
     if el["verdict"] in ("relocation", "no") and cfg["person"].get("residence"):
         flags.append(f"eligibility: {el['verdict']} ({el['reasons'][0]})")
 

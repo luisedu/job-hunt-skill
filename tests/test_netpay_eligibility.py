@@ -80,6 +80,17 @@ class Eligibility(unittest.TestCase):
         self.assertEqual(self.v("You need the right to work in the EU.", "Worldwide")["verdict"], "eligible")
         self.assertEqual(self.v("You need the right to work in the EU.", "Remote, Europe")["verdict"], "relocation")
 
+    def test_visa_sponsorship(self):
+        r = self.v("We offer visa sponsorship and relocation support.", "London, United Kingdom")
+        self.assertEqual((r["visa"], r["verdict"]), ("offered", "relocation"))        # GB "no" becomes "relocation"
+        r = self.v("Unfortunately we are unable to sponsor visas.", "London, United Kingdom")
+        self.assertEqual((r["visa"], r["verdict"]), ("not offered", "no"))
+        self.assertEqual(self.v("Candidates must have the right to work in the UK without sponsorship.")["visa"], "not offered")
+        self.assertEqual(self.v("Visa sponsorship is available for this role.")["visa"], "offered")
+        self.assertIsNone(self.v("Remote role, UK based.", "London")["visa"])
+        r = self.v("Visa sponsorship available. Requires security clearance.", "Austin, United States")
+        self.assertEqual(r["verdict"], "no")                                             # clearance still blocks
+
     def test_location_field(self):
         self.assertEqual(self.v("", "Remote - LATAM")["verdict"], "eligible")
         self.assertEqual(self.v("", "Remote Germany")["verdict"], "relocation")   # EU citizen, lives elsewhere

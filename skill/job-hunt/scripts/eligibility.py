@@ -9,6 +9,9 @@ verdict:
   relocation  requires residence somewhere the user may work (e.g. EU citizen living outside the EU)
   no          requires residence/citizenship/payroll the user doesn't have
 
+Visa sponsorship wording is reported separately ("visa": offered / not offered / None). "Offered" turns a work-rights
+"no" into "relocation" (never a US payroll/clearance "no"); "not offered" only adds a reason.
+
 It separates residence ("must reside in", "residence required") from the right to work ("authorized to work in",
 "citizens of"): a passport satisfies the second, not the first.
 """
@@ -45,6 +48,15 @@ US_BENEFITS = re.compile(r"medical,? dental,? (?:and |& )?vision|dental (?:and|&
                          r"|health[- ]insurance premiums|\b(?:hsa|fsa)\b|commuter benefits", re.I)
 OFFICE = re.compile(r"\b(?:our|the) (?:office|offices|hq|headquarters) in ([A-Z]\w+(?: [A-Z]\w+)?)"
                     r"|\bbased (?:in|out of|at) our ([A-Z]\w+(?: [A-Z]\w+)?) (?:office|hq)")
+# Visa sponsorship wording. NO is checked first: "unable to sponsor" also contains "able to sponsor".
+VISA_NO = re.compile(r"\b(?:no|not|unable to|cannot|can't|can not|won't|will not|do not|does not|don't|doesn't|are not able to)\s+"
+                     r"(?:currently\s+)?(?:offer\s+|provide\s+)?(?:visa\s+|work\s+)?(?:sponsor(?:ship)?|visa support)"
+                     r"|without (?:the need for )?(?:visa |work )?sponsorship|sponsorship (?:is )?(?:not|un)(?:available| offered| provided)"
+                     r"|not eligible for (?:visa )?sponsorship", re.I)
+VISA_YES = re.compile(r"visa sponsorship (?:is )?(?:available|offered|provided|possible)|sponsorship (?:is )?available"
+                      r"|(?:we|will|can|able to|happy to)\s+(?:also\s+)?sponsor\s+(?:a\s+|your\s+|work\s+|the\s+)?(?:work\s+)?(?:visas?|permits?)"
+                      r"|(?:offer|provide|including|includes?)\s+(?:full\s+)?(?:visa|relocation (?:and|&) visa|visa (?:and|&) relocation)\s+(?:sponsorship|support)"
+                      r"|visa (?:sponsorship )?(?:and|&) relocation (?:support|package|assistance)", re.I)
 EOR = re.compile(r"\b(deel|remote\.com|oyster ?hr|rippling|velocity global|multiplier|papaya global|employer of record|\beor\b)", re.I)
 CONTRACTOR = re.compile(r"\b(contractor|contract role|independent contract|b2b|freelanc|1099|\bpj\b|pessoa jur[ií]dica|invoice)", re.I)
 LOCAL_EMPLOYEE = re.compile(r"\bclt\b|carteira assinada|regime clt", re.I)  # country-specific local payroll terms
@@ -61,6 +73,15 @@ def countries(text):
         if re.search(pat, t):
             out += [m for m in members if m not in out]
     return out
+
+
+def visa_sponsorship(text):
+    """'offered', 'not offered' or None (the posting doesn't say)."""
+    if VISA_NO.search(text or ""):
+        return "not offered"
+    if VISA_YES.search(text or ""):
+        return "offered"
+    return None
 
 
 def detect_contract(job):
@@ -161,6 +182,14 @@ def eligibility(job, person, today=None):
             verdict = "unclear"
             reasons.append("no location stated")
 
+    visa = visa_sponsorship(text)
+    if visa == "offered":
+        reasons.append("the posting offers visa sponsorship")
+        if verdict == "no" and not US_PAYROLL.search(text):
+            verdict = "relocation"  # the work-rights gap can be closed by the employer's visa
+    elif visa == "not offered":
+        reasons.append("the posting says no visa sponsorship")
+
     us_person = res == "US" or "US" in cits
     if US_BENEFITS.search(text) and not US_PAYROLL.search(text) and not us_person and verdict != "no":
         if verdict == "eligible" and WORLD.search(loc):
@@ -181,4 +210,4 @@ def eligibility(job, person, today=None):
         if overlap < person.get("minOverlapHours", 4) and verdict in ("eligible", "likely"):
             verdict = "likely"
             reasons.append(f"less than {person.get('minOverlapHours', 4)}h overlap")
-    return {"verdict": verdict, "reasons": reasons, "contract": contract, "tz_overlap": overlap}
+    return {"verdict": verdict, "reasons": reasons, "contract": contract, "tz_overlap": overlap, "visa": visa}
