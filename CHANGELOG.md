@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### Added
+- Eligibility reads visa sponsorship wording: each job gets `visa` = `offered` / `not offered` (missing when the posting doesn't say). "Offered" turns a work-rights `no` into `relocation`, never a US payroll or clearance `no`; "not offered" adds a reason. Useful for people willing to move only with a sponsored visa (e.g. EU citizens and UK jobs).
+
 ### Fixed
 - `alive.py` no longer reports a job aggregator's page (Himalayas, Jobicy, RemoteOK, We Work Remotely, Working Nomads, Jobgether, FreeHire, Remotive) as proof the job is open: aggregators keep closed jobs up with refreshed dates, so these links are `unknown` until confirmed on the employer's careers page. A 404 still means closed, and a link that redirects to the employer's own board is judged normally. SKILL.md: confirm the job is open before tailoring.
 - `filter.py --raw` from another workspace now writes `results-DATE.json` to the `--workspace` folder, not next to the raw file, so refiltering one scan with a second set of rules no longer overwrites the first workspace's results.
